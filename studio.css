@@ -48,3 +48,5 @@ input[type=range]{accent-color:#8ceadd}
 .camera canvas{touch-action:manipulation}
 @media(max-width:760px){main{padding:20px 14px}header{padding:14px;gap:8px}.dm-home-tools{grid-template-columns:1fr}.dm-tile{min-height:86px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+.camera canvas{touch-action:none}
