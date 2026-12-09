@@ -113,3 +113,10 @@ This is a six-lesson starter catalogue, not a complete 100+ lesson curriculum.
 ## License
 
 No license has been added. Reuse and redistribution are not granted by default.
+
+
+## Learner profiles and class ratings
+
+The local prototype supports multiple learner profiles on one browser/device. Each profile has a username, display name, interests, separate lesson completion, separate practice drawings, assignments, and a teacher rating history. Teacher Mode can record a 1–5 follow-up rating for a lesson/class, select a skill area, and add written feedback. Progress exports as JSON.
+
+**Important privacy/security boundary:** usernames are profile labels, not authenticated accounts. Profiles and ratings are stored locally in the browser and are not protected from another person using the same device, synchronized across devices, or backed up remotely. Do not enter children's full names, contact details, sensitive information, or identifiable school records. Before classroom or production use, add secure authentication, teacher/student roles, parent/guardian consent where applicable, server-side access controls, audit logs, retention/deletion controls, and a privacy review.
