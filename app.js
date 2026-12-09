@@ -30,7 +30,10 @@ function redraw(){
   const pts=s.points||[];if(!pts.length)continue;
   ctx.globalCompositeOperation=s.tool==="eraser"?"destination-out":"source-over";ctx.strokeStyle=s.color;ctx.fillStyle=s.color;ctx.lineCap="round";ctx.lineJoin="round";
   if(pts.length===1){const p=pts[0],w=s.tool==="eraser"?s.size*2:(p.width||s.size);ctx.beginPath();ctx.arc(p.x,p.y,Math.max(.5,w/2),0,Math.PI*2);ctx.fill();continue;}
-  for(let i=1;i<pts.length;i++){const p0=pts[i-1],p1=pts[i];ctx.beginPath();ctx.lineWidth=s.tool==="eraser"?s.size*2:((p0.width||s.size)+(p1.width||s.size))/2;ctx.moveTo(p0.x,p0.y);ctx.lineTo(p1.x,p1.y);ctx.stroke();}
+  const smoothing=Math.max(0,Math.min(1,Number(s.smoothing)||0));ctx.globalAlpha=s.opacity??1;ctx.lineCap="round";ctx.lineJoin="round";
+  if(s.brush==="soft"){ctx.shadowColor=s.color;ctx.shadowBlur=Math.max(1,s.size*.8)}
+  for(let i=1;i<pts.length;i++){const p0=pts[i-1],p1=pts[i],width=s.tool==="eraser"?s.size*2:((p0.width||s.size)+(p1.width||s.size))/2;ctx.beginPath();ctx.lineWidth=s.brush==="marker"?width*1.8:width;ctx.globalAlpha=(s.opacity??1)*(s.brush==="marker"?.32:1);ctx.moveTo(p0.x,p0.y);if(smoothing>0&&i<pts.length-1){const p2=pts[i+1],mx=p1.x*smoothing+p0.x*(1-smoothing),my=p1.y*smoothing+p0.y*(1-smoothing);ctx.quadraticCurveTo(p1.x,p1.y,mx,my)}else ctx.lineTo(p1.x,p1.y);ctx.stroke();}
+  ctx.shadowBlur=0;ctx.globalAlpha=1;
  }
  ctx.globalCompositeOperation="source-over";
 }
@@ -40,7 +43,7 @@ let active=null;
 function canvasPoint(e){const r=canvas.getBoundingClientRect(),pressure=Number.isFinite(e.pressure)?e.pressure:0;const supported=e.pointerType==="pen"&&pressure>0;return{x:(e.clientX-r.left)*canvas.width/r.width,y:(e.clientY-r.top)*canvas.height/r.height,pressure:supported?pressure:.5,width:supported?Math.max(1,(+$("#size").value)*(.28+pressure*1.45)):+$("#size").value,time:Number(e.timeStamp)||Date.now(),tiltX:Number(e.tiltX)||0,tiltY:Number(e.tiltY)||0,pressureSupported:supported};}
 canvas.addEventListener("pointerdown",e=>{
  if(e.pointerType==="pen"&&(e.button===5||(e.buttons&32))){tool="eraser";$("[data-tool]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.tool==="eraser")));const status=$("#pencilStatus");if(status)status.textContent="Stylus eraser input detected; on-screen eraser remains available.";}
- canvas.setPointerCapture(e.pointerId);const p=canvasPoint(e);active={tool,color:$("#ink").value,size:+$("#size").value,pointerType:e.pointerType,pressureEnabled:p.pressureSupported,points:[p]};strokes.push(active);
+ canvas.setPointerCapture(e.pointerId);const p=canvasPoint(e);active={tool,color:$("#ink").value,size:+$("#size").value,pointerType:e.pointerType,pressureEnabled:p.pressureSupported,brush:window.DrawMasterBrushPreset?.name||"ink",smoothing:window.DrawMasterBrushPreset?.smoothing??.25,opacity:window.DrawMasterBrushPreset?.opacity??1,points:[p]};strokes.push(active);
  const status=$("#pencilStatus");if(status&&e.pointerType==="pen")status.textContent=p.pressureSupported?"Pressure-sensitive stylus input detected.":"Stylus connected; this browser did not report pressure for this stroke.";
  redraw();
 });
