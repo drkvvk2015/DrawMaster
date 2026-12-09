@@ -11,10 +11,11 @@ function mount(){
    if(!file){$("#dmAiStatus").textContent="Choose a sketch image first.";return}
    if(!$("#dmAiAgree").checked){$("#dmAiStatus").textContent="Please confirm permission and third-party processing before sending.";return}
    if(!["image/jpeg","image/png","image/webp"].includes(file.type)){ $("#dmAiStatus").textContent="Use a JPEG, PNG or WebP image.";return}
-   if(file.size>5*1024*1024){$("#dmAiStatus").textContent="Please choose an image smaller than 5 MB.";return}
+   if(file.size>2*1024*1024){$("#dmAiStatus").textContent="Please choose an image smaller than 2 MB.";return}
    const button=$("#dmAiAssess");button.disabled=true;$("#dmAiStatus").textContent="Preparing your sketch…";$("#dmAiResult").replaceChildren();
    try{
      const imageDataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error("Could not read image."));reader.readAsDataURL(file)});
+     if(!$("#dmAiAgree").checked||$("#dmSketchFile")?.files?.[0]!==file)throw new Error("Consent was withdrawn or the sketch changed. Nothing was sent.");
      $("#dmAiStatus").textContent="Sending securely to the configured AI service…";
      const response=await fetch("/api/assess-sketch",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({imageDataUrl,lessonTitle:$("#lessonTitle")?.textContent||"Free drawing practice",lessonInstructions:$("#instruction")?.textContent||""})});
      const data=await response.json().catch(()=>({}));
