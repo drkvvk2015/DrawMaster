@@ -42,3 +42,21 @@ $("#opacity").oninput=drawOverlay;$("#capture").onclick=()=>{if(!stream)return;c
 $("#cameraShortcut").onclick=()=>view("camera");window.addEventListener("resize",drawOverlay);window.addEventListener("pagehide",()=>stopCamera());
 if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 function network(){ $("#network").textContent=navigator.onLine?"● Online":"● Offline";}window.addEventListener("online",network);window.addEventListener("offline",network);network();home();
+
+// iPad-first practice enhancements
+const focusButton=$("#focusCanvas");
+focusButton?.addEventListener("click",()=>{
+ const active=$("#lesson").classList.toggle("canvas-focus");
+ focusButton.textContent=active?"↙ Exit focus":"⛶ Focus canvas";
+ if(active) canvas.scrollIntoView({behavior:"smooth",block:"center"});
+});
+$("#savePng")?.addEventListener("click",()=>{
+ redraw();
+ canvas.toBlob(blob=>{
+  if(blob){downloadBlob("drawmaster-"+current.id+"-practice.png",blob);$("#feedback").textContent="PNG export prepared. Your original drawing remains saved on this device."}
+  else $("#feedback").textContent="PNG export failed. Please try again.";
+ },"image/png");
+});
+$$( "[data-tool]" ).forEach(b=>b.addEventListener("click",()=>{
+ $$( "[data-tool]" ).forEach(x=>x.setAttribute("aria-pressed",String(x===b)));
+}));
