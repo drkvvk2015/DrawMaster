@@ -1,160 +1,279 @@
 # DrawMaster 🎨
 
-**An offline-first drawing academy for learners of all ages.** DrawMaster helps beginners and developing artists learn drawing through guided lessons, hands-on practice, camera-assisted paper tracing, and locally stored progress.
+**An offline-first, mobile-friendly drawing academy for beginners and developing artists.**
 
-> **Status:** Functional starter prototype / MVP. This repository is not a production release. See [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) for verified scope and limitations.
+DrawMaster combines a guided drawing curriculum, an interactive practice canvas, local learner profiles, saved artwork, a voice tutor, camera-assisted practice, teacher tools, and optional AI sketch feedback. The experience is designed for phones, tablets, desktop browsers, and iPad Safari.
 
-## Features
+> **Project status (9 December 2026):** Active prototype / MVP. Security and data-integrity remediation is merged into the P3 development branch. The animated welcome and learner onboarding experience is proposed in [PR #6](https://github.com/drkvvk2015/DrawMaster/pull/6), which is open as a draft. Do not treat this branch or preview as a production release. See [Implementation status](IMPLEMENTATION_STATUS.md).
 
-- Five-level learning path: Foundations, Simple Objects, Animals & Cartoons, Human Drawing, and Advanced Art.
-- Cartoon and realistic learning tracks.
-- Twenty-four guided lessons with step-by-step instructions and SVG reference guides.
-- Responsive drawing canvas with finger, mouse, and stylus-compatible pointer events.
-- Pen, eraser, undo, clear, and per-lesson local drawing save/restore.
+## Contents
+
+- [Product experience](#product-experience)
+- [Learner onboarding and profiles](#learner-onboarding-and-profiles)
+- [Learning curriculum](#learning-curriculum)
+- [Drawing workspace](#drawing-workspace)
+- [Voice tutor and sketch review](#voice-tutor-and-sketch-review)
+- [Gallery, progress and teacher tools](#gallery-progress-and-teacher-tools)
+- [Camera Studio and tracing](#camera-studio-and-tracing)
+- [Optional AI sketch assessment](#optional-ai-sketch-assessment)
+- [Privacy, security and data handling](#privacy-security-and-data-handling)
+- [Platform support and Apple Pencil](#platform-support-and-apple-pencil)
+- [Run locally](#run-locally)
+- [Deploy](#deploy)
+- [Project structure](#project-structure)
+- [Verification and known limitations](#verification-and-known-limitations)
+- [Roadmap](#roadmap)
+
+## Product experience
+
+The intended first-use journey is:
+
+1. **Welcome screen** — an animated glassmorphism introduction to DrawMaster.
+2. **Returning learner** — choose a previously created local learner profile and continue.
+3. **New learner registration** — enter a display name, username, and optional drawing interests.
+4. **Learning dashboard** — explore levels, lessons, and progress.
+5. **Guided lesson** — follow the reference and instructions, then draw on the practice canvas.
+6. **Save and review** — keep artwork, track completed lessons, and optionally use the self-review or AI feedback tools.
+
+The welcome/onboarding implementation is on [PR #6](https://github.com/drkvvk2015/DrawMaster/pull/6). It includes responsive glass styling, subtle motion, floating decorative elements, and reduced-motion handling. The dashboard and existing lesson experience remain part of the application. Physical-device visual and interaction testing is still required before calling this flow complete.
+
+## Learner onboarding and profiles
+
+The onboarding flow supports:
+
+- Returning learners selecting a previously stored profile.
+- First-time profile creation with display name and username.
+- Optional drawing interests.
+- Separate learner completion/progress and profile-associated practice data.
+- Continuing to the learning dashboard after entry.
+
+**Account boundary:** these are browser-local learner profiles, not secure accounts. There is no password authentication, verified identity, cloud synchronisation, or cross-device profile recovery. Anyone with access to the same browser profile may be able to access its local learner data. Do not use this mechanism as a substitute for school, parent, or clinical-grade identity and access management.
+
+Existing local progress should be backed up before testing major changes or clearing browser data.
+
+## Learning curriculum
+
+The starter catalogue contains 24 guided lessons organised across five learning levels:
+
+| Level | Focus | Example lesson topics |
+|---|---|---|
+| 1 | Foundations | Lines, curves and basic shapes |
+| 2 | Simple objects | Flower, house, apple, cup and saucer |
+| 3 | Animals and cartoons | Friendly cat, bird, butterfly and tree study |
+| 4 | Human drawing | Human eye and introductory figure work |
+| 5 | Advanced art | Shading and advanced foundational practice |
+
+The application includes cartoon and realistic learning tracks and step-by-step lesson instructions with reference guides. The catalogue is a starter curriculum, not yet a complete 100+ lesson academy. Lesson coverage and content depth will continue to expand.
+
+## Drawing workspace
+
+The browser-based practice workspace includes:
+
+- Pointer-based drawing input for finger, mouse, and compatible stylus devices.
+- Pen and eraser tools.
+- Undo and clear actions.
+- Step reference and tracing overlay with adjustable opacity.
+- Per-lesson drawing save and restore.
+- PNG export and a saved-artwork gallery.
+- Responsive layout, including an iPad portrait arrangement with the reference guide above the practice canvas.
+
+The exact drawing feel, palm rejection, latency, and stylus behaviour depend on the browser, operating system, and input hardware. Test on the target device before classroom use.
+
+## Voice tutor and sketch review
+
+### Voice drawing tutor
+
+The tutor uses the browser/device Speech Synthesis API and provides playback controls, language selection, and adjustable speech speed. Available voices depend on the operating system, browser, and installed voice packs. Tamil and English voice availability and offline operation vary by device.
+
+The current implementation includes pause/resume handling, stopping narration when leaving a lesson, and guards against delayed speech from a previous lesson.
+
+### Photo/sketch self-review
+
+Learners can select or capture a sketch, preview and rotate it, and use an offline self-review checklist to generate a practice plan. The checklist is a learning aid, not a validated assessment of drawing quality or ability. Image preview and self-review do not by themselves imply that an image has been uploaded.
+
+## Gallery, progress and teacher tools
+
 - Local lesson completion and progress tracking.
-- Tracing mode with adjustable reference opacity.
-- Saved drawing gallery with restore and PNG export.
-- Practice activity indicators and teacher rubric ratings; these are not AI accuracy scores.
-- Class progress CSV and full local JSON backup/restore.
-- Camera Studio with browser camera access and adjustable reference opacity.
-- Manual four-corner paper selection with a simple 2D bounding-box overlay approximation.
-- Local Teacher Mode: create assignments, review a local summary, and export progress as JSON.
-- Installable PWA with web app manifest, iPad Home Screen metadata, service-worker caching, and offline fallback.
-- No sign-in, remote image upload, or external font dependency in the current prototype.
+- IndexedDB-backed saved gallery entries where supported.
+- Drawing restoration and PNG export.
+- Local teacher mode with assignments and learner progress summaries.
+- Teacher rubric ratings and written feedback.
+- CSV class-summary export.
+- JSON backup and restore for local learner data and artwork.
 
-## Platforms
+### Data integrity and export safeguards
 
-Responsive for iPhone, iPad, Android phones/tablets, and desktop browsers. Camera access and service workers require HTTPS or localhost.
+The P3 security/data-integrity remediation includes:
 
-## Quick start
+- Gallery rendering through DOM APIs and validation of stored local PNG data URLs.
+- IndexedDB operations that wait for transaction completion.
+- Removal of learner-owned gallery records when a learner profile is deleted.
+- Validation of learner, drawing, and gallery records during backup restore.
+- Rollback handling for failed local-storage/IndexedDB restore operations.
+- Backup export failure rather than silently omitting gallery data when a gallery read fails.
+- Snapshotting learner, lesson, and strokes before asynchronous PNG encoding.
+- CSV formula-injection neutralisation.
 
-No build step or package installation is required.
+Backups can contain learner labels, progress, feedback, assignments, and drawings. Store exported files securely and share them only with authorised people.
+
+## Camera Studio and tracing
+
+Camera Studio uses browser camera permissions and provides a camera preview, manual four-corner paper selection, reference opacity, and practice support.
+
+Current geometry is a simple bounding-box approximation based on manually selected points. It is **not** full perspective homography, automatic paper-edge detection, continuous paper tracking, or true augmented reality. If the paper or device moves, realign it manually. Camera access requires HTTPS or localhost and explicit browser permission.
+
+## Optional AI sketch assessment
+
+The offline self-review remains available without an AI service. An optional Gemini-backed endpoint is provided at:
+
+`/api/assess-sketch`
+
+The frontend is designed to require an explicit consent action before sending a selected sketch for AI feedback. The endpoint includes same-origin checks, request and image size limits, an upstream timeout, bounded response output, and best-effort per-instance throttling.
+
+### Configuration
+
+The endpoint is a serverless function and requires a compatible deployment platform such as Vercel. GitHub Pages is static hosting and cannot execute this API route.
+
+To enable the integration:
+
+1. Review the privacy, security, provider, and consent implications first.
+2. Deploy the backend to Vercel or adapt the route to a trusted server.
+3. Configure `GEMINI_API_KEY` as a server-side Vercel environment variable.
+4. Never put the API key in HTML, frontend JavaScript, source control, screenshots, or chat messages.
+5. Test only with non-identifiable sample drawings until the required approvals and safeguards are in place.
+
+The current integration targets `gemini-3.1-flash-lite`. The endpoint's request/image limit in the current remediation is **2 MB**. Gemini has not been live-verified in this project because no replacement API key is configured after the previous key was revoked.
+
+### AI feedback boundaries
+
+AI feedback is intended to provide descriptive suggestions about visible features and a possible next exercise. It is not a validated grade, diagnosis, identity check, or reliable measure of artistic ability. Reference-aware comparison and annotated overlays are not established capabilities of this release.
+
+The current in-memory, per-instance rate limiter is best-effort only. It is not a durable global quota or authentication system. Add a shared rate limiter and appropriate access controls before enabling the endpoint for public traffic. Review the provider's current data-use terms and applicable consent requirements before sending learner images.
+
+## Privacy, security and data handling
+
+- Most learner profiles, drawings, progress, assignments, and teacher feedback are stored locally in the browser/device.
+- Local storage is not encrypted account storage and does not synchronise across devices.
+- Camera and sketch features should not be assumed to upload data unless the explicit AI submission flow is used.
+- AI submission requires consent in the user interface, but UI consent alone is not a complete privacy or authorisation system.
+- The server endpoint applies origin and payload guards, but additional durable rate limiting and access controls are required before public exposure.
+- Do not enter children's full names, contact information, sensitive information, or identifiable school records in this prototype.
+- Before classroom or production deployment, implement and review appropriate parent/guardian consent, role-based access, learner isolation, retention/deletion, auditability, secure backup, and incident-response procedures.
+
+## Platform support and Apple Pencil
+
+The PWA is intended for modern mobile and desktop browsers. Camera access and service-worker installation require HTTPS or localhost.
+
+For iPad:
+
+- Open the deployed HTTPS site in Safari.
+- Use **Share → Add to Home Screen** to install the PWA.
+- Launch once while online so the service worker can cache the app shell.
+- Test drawing and lesson navigation in both Safari and the installed Home Screen app.
+
+Apple Pencil (1st generation) can be used as a stylus where iPadOS Safari exposes pointer input. It has no physical eraser tip, double-tap gesture, or squeeze gesture. Use the on-screen eraser tool. Pencil latency, palm rejection, and pointer behaviour must be confirmed on the actual iPad model and iPadOS version.
+
+## Run locally
+
+No build step or package installation is required for the static application.
 
 **Python**
 ```bash
 python -m http.server 8080
 ```
-Open http://localhost:8080.
+
+Open [http://localhost:8080](http://localhost:8080).
 
 **Node.js**
 ```bash
 npx serve .
 ```
 
-## Install on iPhone or iPad
+Open the local URL printed by the server. Camera access and service workers require localhost or HTTPS. The AI API route will not run on a basic static server.
 
-1. Deploy the project to an HTTPS host.
-2. Open the URL in Safari.
-3. Choose **Share → Add to Home Screen**.
-4. Launch the installed app once while online so the service worker can cache the app shell.
-5. Reopen the app. The shell and browser-local progress are available offline.
+## Deploy
+
+### Static PWA
+
+Deploy the static application files to an HTTPS host that supports serving the PWA assets and service worker. GitHub Pages can host the static app but cannot run the `/api/assess-sketch` serverless function.
+
+### Vercel
+
+Vercel can host the static app and the serverless assessment route. Use a preview deployment for branch testing. Configure secrets only in Vercel project environment variables. Do not enable live learner-image assessment until the API protections, consent process, provider terms, and privacy approvals have been reviewed.
+
+The welcome/onboarding branch is a draft PR and should be tested in a preview before merge. A READY deployment indicates deployment completion, not full functional or device validation.
 
 ## Project structure
 
+Core application files include:
+
 ```text
 DrawMaster/
-├── assets/icon.svg
 ├── index.html
 ├── styles.css
 ├── app.js
+├── curriculum.js
+├── experience.js
+├── experience.css
+├── features.js
 ├── sw.js
 ├── manifest.webmanifest
 ├── offline.html
+├── welcome.css
+├── api/
+│   └── assess-sketch.js
+├── tests/
+│   └── api-assess-sketch.test.js
+├── .github/
+│   └── workflows/
+│       └── validate.yml
+├── assets/
+│   └── icon.svg
 ├── README.md
 └── IMPLEMENTATION_STATUS.md
 ```
 
-## Starter curriculum
+Some optional files may differ by branch or deployment target. Check the branch's actual tree before relying on a path.
 
-| Level | Focus | Included lessons |
-|---|---|---|
-| 1 | Foundations | Lines and curves; basic shapes |
-| 2 | Simple objects | Flower, house, apple, cup and saucer |
-| 3 | Animals & cartoons | Cat, bird, butterfly and tree study |
-| 4 | Human drawing | Human eye |
-| 5 | Advanced art | Shaded sphere |
+## Verification and known limitations
 
-The catalogue now contains 24 starter lessons. It is still not a complete 100+ lesson curriculum.
+### Automated checks already recorded for the P3 remediation
 
-## Drawing gallery, tracing, assessment and backup\n\nTracing mode places the current step reference over the canvas with adjustable opacity. The gallery stores a snapshot and editable stroke data in IndexedDB when available, with browser-local fallback behavior. Teachers can export a CSV class summary and a full JSON device backup, and restore a validated backup. Practice metrics report activity such as stroke count and completion; they are not AI assessment, semantic correctness, or a validated measure of artistic ability.\n\nBackups may contain learner labels, progress, teacher comments and drawings. Store exported files securely, share only with authorized people, and delete them when no longer needed. Local profiles are not authentication or access control.\n\n## Camera Studio
+- Dependency-free Node test suite: **8/8 tests passed** on the remediation branch.
+- JavaScript syntax checks and HTML script-reference checks passed.
+- API guard smoke tests covered method rejection, origin rejection, oversized request rejection, missing-key handling, and best-effort throttling.
+- GitHub Actions validation workflow passed for the verified remediation commit.
+- Vercel preview deployment reached READY and the preview HTML/API method response were checked.
 
-1. Open Camera Studio and grant browser camera permission.
-2. Place the device above a flat, well-lit sheet of paper.
-3. Select **Select paper corners** and tap the four visible corners clockwise.
-4. Adjust reference opacity and practise tracing.
+These checks are scoped to the commits and environment tested. They do not prove every interaction works on every device.
 
-**Important:** the current code uses the selected points to calculate a bounding rectangle. It does not perform perspective homography, paper-edge detection, frame-to-frame tracking, or true AR. If the paper or device moves, realign. The current practice check only confirms drawing activity; it is not semantic or AI assessment. The photo capture currently saves the camera frame, not a composited tracing overlay.
+### Outstanding validation and limitations
 
-## Privacy and data
-
-- No account is required.
-- Drawings, progress, and assignments are stored in browser localStorage.
-- Camera access is requested by the browser; the prototype does not upload images.
-- Local data is browser/device-specific and can be cleared. It is not cloud backup.
-- Avoid entering children's identifying information in this prototype.
-- Production use needs consent, learner-profile isolation, parent/teacher permissions, retention rules, and data export/deletion controls.
-
-## Known limitations
-
-- Six starter lessons only; no full lesson authoring system or 100+ lesson library.
-- No automatic paper detection or perspective-corrected AR overlay.
-- No semantic drawing verification or AI scoring.
-- Teacher Mode is local-only; no login, remote classroom sync, or role-based access.
-- Offline caching starts after the app shell is first loaded online.
-- Real-device QA on supported iPadOS versions and production deployment validation are outstanding. Basic keyboard focus and reduced-motion support are included, but a full accessibility audit remains outstanding.
+- PR #5 security/data-integrity remediation is merged into the P3 development branch, not proof of a production release.
+- PR #6 welcome/onboarding is open as a draft and requires review, CI, preview deployment, and device testing.
+- Physical Android, iPad Safari, iPad Home Screen PWA, and Apple Pencil testing remain outstanding.
+- Browser automation and end-to-end lesson navigation must be completed.
+- Gemini live integration has not been tested because the replacement API key is not configured.
+- The Gemini rate limiter is per-instance best-effort, not durable or global.
+- Local learner profiles are not authenticated accounts or cloud-synced identities.
+- Camera Studio is not full AR or perspective-corrected tracing.
+- Self-review and activity indicators are not validated AI/artistic scoring.
+- Accessibility review beyond implemented responsive and reduced-motion support remains outstanding.
+- Production security, privacy, and deployment review remains required.
 
 ## Roadmap
 
-1. Expand the curriculum to 100+ curated lessons with a versioned lesson schema.
-2. Add automatic paper-edge detection and perspective homography, with manual fallback.
-3. Add stable paper tracking and optional native ARKit/ARCore integration.
-4. Define per-step drawing rubrics, expected paths, and geometric tolerances.
-5. Evaluate on-device semantic drawing assessment or an explicitly consent-based backend.
-6. Add parent/teacher access controls, profile isolation, and data export/deletion.
-7. Complete accessibility, iOS/iPadOS/Android device testing, security review, CSP, and deployment hardening.
-8. Consider Capacitor or native SwiftUI for App Store distribution.
+1. Complete PR #6 review, automated validation, preview deployment, and welcome-to-dashboard device testing.
+2. Verify first-time registration, returning learner selection, progress isolation, and backward compatibility with existing local profiles.
+3. Test Next/Previous lesson navigation, pen, eraser, undo, save/restore, gallery, and voice tutor on Android and iPad.
+4. Complete the stacked PR review and merge sequence into the intended release branch.
+5. Add durable shared API rate limiting and suitable authentication/abuse controls before public AI assessment.
+6. Configure and live-test a replacement Gemini key only after privacy and security approvals.
+7. Expand the curriculum with a versioned lesson schema and curated lesson content.
+8. Improve camera geometry with perspective correction and robust paper tracking.
+9. Complete accessibility, privacy, security, backup/restore, and production deployment reviews.
+10. Consider Capacitor or native SwiftUI if App Store distribution becomes a requirement.
 
 ## License
 
 No license has been added. Reuse and redistribution are not granted by default.
-
-
-## Learner profiles and class ratings
-
-The local prototype supports multiple learner profiles on one browser/device. Each profile has a username, display name, interests, separate lesson completion, separate practice drawings, assignments, and a teacher rating history. Teacher Mode can record a 1–5 follow-up rating for a lesson/class, select a skill area, and add written feedback. Progress exports as JSON.
-
-**Important privacy/security boundary:** usernames are profile labels, not authenticated accounts. Profiles and ratings are stored locally in the browser and are not protected from another person using the same device, synchronized across devices, or backed up remotely. Do not enter children's full names, contact details, sensitive information, or identifiable school records. Before classroom or production use, add secure authentication, teacher/student roles, parent/guardian consent where applicable, server-side access controls, audit logs, retention/deletion controls, and a privacy review.
-
-
-## Colourful interface, voice tutor and sketch review
-
-- Colourful responsive home-screen activity tiles and updated learning theme.
-- Step-by-step voice tutor using the browser/device Speech Synthesis API, with English (India), English (US), Tamil, playback controls and adjustable speed. Available voices depend on the browser and installed device voices; speech synthesis support and offline voice availability vary by platform.
-- Camera/photo sketch submission with local preview, rotation, and a learner self-review checklist that produces a practice plan.
-- Sketch images are processed locally in the browser and are not uploaded by this feature.
-- **AI assessment is not yet enabled.** Reliable visual comparison and annotated AI feedback require a configured vision model (on-device or consent-based backend); no API key is embedded in this static frontend.
-
-
-## Optional AI sketch assessment (P3)
-
-The offline checklist remains available without an AI service. An optional AI feedback action sends the selected image only after the learner/guardian/teacher checks the consent box and taps **Send sketch for AI feedback**.
-
-### Deployment
-
-The AI endpoint is a Vercel serverless function at `/api/assess-sketch`. GitHub Pages is static hosting and cannot run this function. To enable AI assessment, deploy the repository to Vercel (or adapt the endpoint to another trusted server), then configure the server-side environment variable:
-
-- `GEMINI_API_KEY` — Google Gemini API key. Store it in Vercel project Environment Variables; never put it in HTML, JavaScript, or a committed file.
-
-The endpoint currently uses `gemini-3.1-flash-lite`, accepts JPEG/PNG/WebP up to 5 MB, limits prompt/output lengths, and returns structured suggestions. The image is not stored by this application endpoint. Provider processing and retention are governed by the provider's terms and account tier. Google states that free-tier content may be used to improve its products; review the current terms before enabling this for learner images. For sensitive or children's images, do not use the free tier; obtain appropriate guardian/teacher permission and use a provider configuration with suitable data protections. See [Gemini API pricing and data-use notes](https://ai.google.dev/gemini-api/docs/pricing).
-
-### What AI feedback does and does not do
-
-- Gives descriptive feedback on visible strengths, proportions, placement, line quality, details and shading.
-- Suggests a short next exercise in supportive language.
-- Does not identify the learner, assign a validated grade, or establish artistic ability.
-- Does not compare against the lesson reference image in this initial integration. A reference-aware comparison and annotated overlays are a later stage.
-- The offline self-review continues to work if the backend is not configured or unavailable.
-
-### Local development
-
-The static app can still be run with a static server, but the AI route will return an unavailable message. To test the serverless route, deploy a preview to Vercel with the environment variable configured. Do not test with identifiable children's photos.
