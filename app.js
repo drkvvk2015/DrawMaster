@@ -79,7 +79,7 @@ $("#align").onclick=()=>{if(!stream){$("#cameraMessage").textContent="Start came
 $("#resetAlign").onclick=()=>{corners=[];pick=false;drawOverlay()};
 $("#overlay").addEventListener("pointerdown",e=>{if(!pick)return;const r=$("#overlay").getBoundingClientRect(),d=window.devicePixelRatio||1;corners.push({x:(e.clientX-r.left)*d,y:(e.clientY-r.top)*d});if(corners.length===4){pick=false;$("#cameraMessage").textContent="Four corners captured. Calculating perspective projection…"}drawOverlay()});
 $("#opacity").oninput=drawOverlay;$("#capture").onclick=()=>{if(!stream)return;const v=$("#video"),c=document.createElement("canvas");if(!v.videoWidth||!v.videoHeight){$("#cameraMessage").textContent="Camera is not ready yet. Wait for the preview and try again.";return}c.width=v.videoWidth;c.height=v.videoHeight;c.getContext("2d").drawImage(v,0,0);c.toBlob(blob=>{if(blob)downloadBlob("drawmaster-practice.png",blob);else $("#cameraMessage").textContent="Could not create the photo. Please try again."},"image/png")};
-$("#cameraShortcut").onclick=()=>view("camera");window.addEventListener("resize",drawOverlay);window.addEventListener("pagehide",()=>stopCamera());
+$("#cameraShortcut").onclick=()=>view("camera");window.addEventListener("resize",()=>{if(corners.length){corners=[];$("#cameraMessage").textContent="Display size changed. Please realign the paper corners.";}drawOverlay()});window.addEventListener("pagehide",()=>stopCamera());
 if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 function network(){ $("#network").textContent=navigator.onLine?"● Online":"● Offline";}window.addEventListener("online",network);window.addEventListener("offline",network);network();home();
 
