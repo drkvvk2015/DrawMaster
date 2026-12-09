@@ -74,3 +74,5 @@ aside canvas{display:block;width:100%;height:auto;aspect-ratio:4/3;max-height:68
 .rating-row small{color:#667085;margin-top:5px}
 .rating-row p{margin:7px 0 0}
 .rating-stars{color:#bd7a17;font-size:19px;letter-spacing:2px}
+
+.profile-levels{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:9px;margin-top:12px}.level-progress{font-size:12px}.level-progress>span{display:flex;justify-content:space-between;gap:5px}.level-progress small{color:#667085}.mini-bar{height:6px;border-radius:8px;background:#e9edf5;margin-top:5px;overflow:hidden}.mini-bar i{display:block;height:100%;background:#5268b2;border-radius:8px}
