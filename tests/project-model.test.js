@@ -1,0 +1,36 @@
+const test=require("node:test");
+const assert=require("node:assert/strict");
+const Model=require("../project-model.js");
+const base={width:1200,height:900,background:"#ffffff",layers:[{id:"layer-1",name:"Sketch",strokes:[{tool:"pen",color:"#263754",size:6,points:[{x:10,y:20,pressure:.5,width:5,time:1,tiltX:0,tiltY:0}]}]}]};
+test("normalizes a versioned editable drawing document",()=>{
+ const doc=Model.createDocument(base);
+ assert.equal(doc.schema,"drawmaster-document");assert.equal(doc.version,1);
+ assert.equal(doc.layers[0].strokes[0].points[0].pressure,.5);
+ assert.equal(doc.activeLayerId,"layer-1");
+});
+test("preserves eraser strokes and optional pressure metadata",()=>{
+ const doc=Model.createDocument({...base,layers:[{id:"erase",strokes:[{tool:"eraser",color:"#263754",size:12,points:[{x:1,y:2}]}]}]});
+ assert.equal(doc.layers[0].strokes[0].tool,"eraser");
+ assert.equal("pressure" in doc.layers[0].strokes[0].points[0],false);
+});
+test("normalizes a project with local profile and timestamps",()=>{
+ const project=Model.createProject({id:"p1",profileId:"learner-1",title:"  Cat study  ",lessonId:"cat",createdAt:10,updatedAt:20,document:base});
+ assert.equal(project.title,"Cat study");assert.equal(project.profileId,"learner-1");assert.equal(project.document.width,1200);
+});
+test("rejects invalid dimensions, excessive layers and duplicate layer IDs",()=>{
+ assert.throws(()=>Model.createDocument({...base,width:0}),/document width/);
+ assert.throws(()=>Model.createDocument({...base,layers:Array.from({length:65},(_,i)=>({id:"l"+i,strokes:[]}))}),/1–64 layers/);
+ assert.throws(()=>Model.createDocument({...base,layers:[{id:"x",strokes:[]},{id:"x",strokes:[]}]}),/duplicate layer ID/);
+});
+test("rejects malformed strokes and coordinates",()=>{
+ assert.throws(()=>Model.createDocument({...base,layers:[{id:"l",strokes:[{size:6,points:[{x:-1,y:2}]}]}]}),/point x/);
+ assert.throws(()=>Model.createDocument({...base,layers:[{id:"l",strokes:[{size:0,points:[]}]}]}),/brush size/);
+});
+test("rejects invalid colors and unsupported blend modes",()=>{
+ assert.throws(()=>Model.createDocument({...base,background:"javascript:alert(1)"}),/background color/);
+ assert.throws(()=>Model.createDocument({...base,layers:[{id:"l",blendMode:"unknown",strokes:[]}]}),/blend mode/);
+});
+test("rejects malformed project identity",()=>{
+ assert.throws(()=>Model.createProject({id:"bad id",profileId:"learner-1",document:base}),/project ID/);
+ assert.throws(()=>Model.createProject({id:"p1",profileId:"../bad",document:base}),/profile ID/);
+});
