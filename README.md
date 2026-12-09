@@ -15,7 +15,7 @@
 - Camera Studio with browser camera access and adjustable reference opacity.
 - Manual four-corner paper selection with a simple 2D bounding-box overlay approximation.
 - Local Teacher Mode: create assignments, review a local summary, and export progress as JSON.
-- Installable PWA with web app manifest, iPad Home Screen icon, service-worker caching, and offline fallback.
+- Installable PWA with web app manifest, iPad Home Screen metadata, service-worker caching, and offline fallback.
 - No sign-in, remote image upload, or external font dependency in the current prototype.
 
 ## Platforms
