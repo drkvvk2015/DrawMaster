@@ -27,10 +27,10 @@ const canvas=$("#canvas"),ctx=canvas.getContext("2d");
 function redraw(){ctx.clearRect(0,0,canvas.width,canvas.height);ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);for(const s of strokes){ctx.beginPath();ctx.strokeStyle=s.color;ctx.lineWidth=s.size;ctx.lineCap="round";ctx.lineJoin="round";ctx.globalCompositeOperation=s.tool==="eraser"?"destination-out":"source-over";s.points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke()}ctx.globalCompositeOperation="source-over"}
 function saveDrawing(){try{localStorage.setItem("dm-drawing-"+current.id,JSON.stringify(strokes));return true}catch(e){console.warn("DrawMaster could not save drawing",e);$("#feedback").textContent="Storage is full or unavailable. Export or clear older browser data before continuing.";return false}}
 function loadDrawing(){try{strokes=JSON.parse(localStorage.getItem("dm-drawing-"+current.id)||"[]")}catch{strokes=[]}redraw()}
-let active=null;canvas.addEventListener("pointerdown",e=>{canvas.setPointerCapture(e.pointerId);const r=canvas.getBoundingClientRect(),p={x:(e.clientX-r.left)*canvas.width/r.width,y:(e.clientY-r.top)*canvas.height/r.height};active={tool,color:$("#ink").value,size:+$("#size").value,points:[p]};strokes.push(active)});
-canvas.addEventListener("pointermove",e=>{if(!active)return;const r=canvas.getBoundingClientRect();active.points.push({x:(e.clientX-r.left)*canvas.width/r.width,y:(e.clientY-r.top)*canvas.height/r.height});redraw();saveDrawing()});
+let active=null;canvas.addEventListener("pointerdown",e=>{if(e.pointerType==="pen"&&(e.button===5||(e.buttons&32))){tool="eraser";$("[data-tool]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.tool==="eraser")));const status=$("#pencilStatus");if(status)status.textContent="Apple Pencil eraser detected";}canvas.setPointerCapture(e.pointerId);const r=canvas.getBoundingClientRect(),p={x:(e.clientX-r.left)*canvas.width/r.width,y:(e.clientY-r.top)*canvas.height/r.height,pressure:e.pressure||.5};active={tool,color:$("#ink").value,size:+$("#size").value,points:[p]};strokes.push(active)});
+canvas.addEventListener("pointermove",e=>{if(!active)return;const r=canvas.getBoundingClientRect();active.points.push({x:(e.clientX-r.left)*canvas.width/r.width,y:(e.clientY-r.top)*canvas.height/r.height,pressure:e.pressure||.5});redraw();saveDrawing()});
 ["pointerup","pointercancel","lostpointercapture"].forEach(ev=>canvas.addEventListener(ev,()=>{active=null;saveDrawing()}));
-$$("[data-tool]").forEach(b=>b.onclick=()=>tool=b.dataset.tool);$("#undo").onclick=()=>{strokes.pop();redraw();saveDrawing()};$("#clear").onclick=()=>{strokes=[];redraw();saveDrawing()};
+$("[data-tool]").forEach(b=>b.onclick=()=>{tool=b.dataset.tool;$("[data-tool]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));const status=$("#pencilStatus");if(status)status.textContent=tool==="eraser"?"Eraser selected":"Pen selected"});$("#undo").onclick=()=>{strokes.pop();redraw();saveDrawing()};$("#clear").onclick=()=>{strokes=[];redraw();saveDrawing()};
 $("#check").onclick=()=>{const count=strokes.reduce((n,s)=>n+s.points.length,0);$("#feedback").textContent=count<4?"Add a few strokes first.":"Practice activity detected. Compare your drawing with the guide; this is not an AI accuracy score."};
 function finish(){if(!state.done.includes(current.id))state.done.push(current.id);save();view("home")}
 $("#prev").onclick=()=>{step=Math.max(0,step-1);renderLesson()};$("#next").onclick=()=>step<current.steps.length-1?(step++,renderLesson()):finish();$("#continue").onclick=()=>open(lessons.find(l=>!state.done.includes(l.id))||lessons[0]);$$("[data-home]").forEach(b=>b.onclick=()=>view("home"));
@@ -144,3 +144,6 @@ initProfiles();home();
 
 const persistProfileState=save;
 save=function(){syncStudentFromState();return persistProfileState()};
+
+function updateOrientation(){document.documentElement.dataset.orientation=window.matchMedia("(orientation: landscape)").matches?"landscape":"portrait";}
+updateOrientation();window.addEventListener("orientationchange",updateOrientation);window.addEventListener("resize",updateOrientation);
