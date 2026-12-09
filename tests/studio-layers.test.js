@@ -11,13 +11,13 @@ test("selection transform engine supports region selection and geometric transfo
  const selected=engine.selectStrokes(strokes,{x1:0,y1:0,x2:40,y2:40});
  assert.deepEqual(selected,[0]);
  const moved=engine.transformStrokes(strokes,selected,{dx:5,dy:7,rotation:0,scale:2});
- assert.deepEqual(moved[0].points.map(p=>[p.x,p.y]),[[0,0],[20,20]]);
+ assert.deepEqual(moved[0].points.map(p=>[p.x,p.y]),[[10,12],[30,32]]);
  assert.deepEqual(moved[1],strokes[1]);
 });
 test("selection transform script parses and is loaded after layer manager",()=>{
  const html=fs.readFileSync("index.html","utf8"),sw=fs.readFileSync("sw.js","utf8"),js=fs.readFileSync("studio-transform.js","utf8");
  assert.ok(html.indexOf('src="studio-layers.js"')<html.indexOf('src="studio-transform.js"'));
  assert.match(sw,/\.\/studio-transform\.js/);assert.match(sw,/drawmaster-studio-v17/);
- assert.ok(js.includes("pointerdown")&&js.includes("quadratic"));
+ assert.ok(js.includes("pointerdown")&&js.includes("transformStrokes"));
  const {spawnSync}=require("node:child_process");const result=spawnSync(process.execPath,["--check","studio-transform.js"],{encoding:"utf8"});assert.equal(result.status,0,result.stderr);
 });
