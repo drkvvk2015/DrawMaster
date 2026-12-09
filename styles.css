@@ -20,3 +20,39 @@ aside canvas{height:auto;aspect-ratio:900/650;max-height:72vh}
   .lesson-grid{grid-template-columns:minmax(230px,.72fr) minmax(340px,1.28fr);gap:12px}
   aside{padding:12px}
 }
+
+
+/* iPad-first practice workspace */
+.lesson-grid{grid-template-columns:minmax(250px,.78fr) minmax(380px,1.22fr);gap:16px;align-items:start}
+.reference{min-height:0;padding:12px}
+.reference summary{cursor:pointer;list-style:none;font-size:12px;font-weight:800;letter-spacing:.06em;color:#5268b2}
+.reference summary::-webkit-details-marker{display:none}
+.reference summary:after{content:"＋";float:right;font-size:16px}
+.reference[open] summary:after{content:"−"}
+.reference #guide{padding-top:10px}
+.reference svg{display:block;width:100%;height:clamp(130px,22vh,210px)}
+.guide-hint{float:right;margin-right:18px;font-size:11px;font-weight:500;letter-spacing:0;color:#78839a}
+aside{padding:16px}
+aside h3{margin:0 0 6px}
+aside canvas{display:block;width:100%;height:auto;aspect-ratio:4/3;max-height:68svh;min-height:280px;touch-action:none;background:#fff}
+.canvas-actions{gap:7px}
+.canvas-actions button{padding:9px 12px}
+.canvas-actions button[aria-pressed="true"]{background:#eaf0ff;border-color:#5268b2;color:#263d80}
+#lesson.canvas-focus .lesson-head,#lesson.canvas-focus>.back,#lesson.canvas-focus .lesson-grid>div,#lesson.canvas-focus aside>h3,#lesson.canvas-focus aside>p:first-of-type{display:none}
+#lesson.canvas-focus .lesson-grid{display:block}
+#lesson.canvas-focus aside{max-width:100%;padding:8px}
+#lesson.canvas-focus aside canvas{max-height:76svh}
+#lesson.canvas-focus .canvas-actions{position:sticky;bottom:0;background:#fff;padding:8px 0;z-index:2}
+@media(max-width:900px){
+ .lesson-grid{grid-template-columns:minmax(0,1fr)}
+ .lesson-grid>aside{order:1}
+ .lesson-grid>div{order:2}
+ aside canvas{max-height:62svh;min-height:260px}
+ .reference{margin-top:14px}
+ .reference svg{height:170px}
+}
+@media(max-width:480px){
+ aside{padding:12px}
+ aside canvas{min-height:240px;max-height:58svh}
+ .canvas-actions button{flex:1 1 28%;font-size:13px;padding:9px 7px}
+}
