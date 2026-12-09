@@ -8,10 +8,14 @@
 
 - Five-level learning path: Foundations, Simple Objects, Animals & Cartoons, Human Drawing, and Advanced Art.
 - Cartoon and realistic learning tracks.
-- Twelve guided starter lessons with step-by-step instructions and SVG reference guides.
+- Twenty-four guided lessons with step-by-step instructions and SVG reference guides.
 - Responsive drawing canvas with finger, mouse, and stylus-compatible pointer events.
 - Pen, eraser, undo, clear, and per-lesson local drawing save/restore.
 - Local lesson completion and progress tracking.
+- Tracing mode with adjustable reference opacity.
+- Saved drawing gallery with restore and PNG export.
+- Practice activity indicators and teacher rubric ratings; these are not AI accuracy scores.
+- Class progress CSV and full local JSON backup/restore.
 - Camera Studio with browser camera access and adjustable reference opacity.
 - Manual four-corner paper selection with a simple 2D bounding-box overlay approximation.
 - Local Teacher Mode: create assignments, review a local summary, and export progress as JSON.
@@ -70,9 +74,9 @@ DrawMaster/
 | 4 | Human drawing | Human eye |
 | 5 | Advanced art | Shaded sphere |
 
-This is a six-lesson starter catalogue, not a complete 100+ lesson curriculum.
+The catalogue now contains 24 starter lessons. It is still not a complete 100+ lesson curriculum.
 
-## Camera Studio
+## Drawing gallery, tracing, assessment and backup\n\nTracing mode places the current step reference over the canvas with adjustable opacity. The gallery stores a snapshot and editable stroke data in IndexedDB when available, with browser-local fallback behavior. Teachers can export a CSV class summary and a full JSON device backup, and restore a validated backup. Practice metrics report activity such as stroke count and completion; they are not AI assessment, semantic correctness, or a validated measure of artistic ability.\n\nBackups may contain learner labels, progress, teacher comments and drawings. Store exported files securely, share only with authorized people, and delete them when no longer needed. Local profiles are not authentication or access control.\n\n## Camera Studio
 
 1. Open Camera Studio and grant browser camera permission.
 2. Place the device above a flat, well-lit sheet of paper.

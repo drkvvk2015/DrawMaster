@@ -3,12 +3,12 @@
 ## Implemented in this repository
 
 - Responsive static PWA interface, web app manifest, service worker, and offline fallback.
-- Six starter lessons spanning the five-level learning path.
+- Twenty-four guided lessons spanning the five-level learning path.
 - Cartoon and realistic tracks.
 - SVG step references and step-by-step instructions.
 - Canvas input through pointer events (finger, mouse, stylus-compatible).
 - Pen, eraser, undo, clear, and per-lesson browser-local drawing persistence.
-- Local lesson completion and progress display.
+- Local lesson completion and progress display.\n- Tracing overlay with adjustable opacity.\n- Saved drawing gallery with thumbnail, restore and PNG export.\n- Practice activity metrics and teacher rubric ratings (not AI scoring).\n- Class CSV export and full JSON backup/restore with basic validation.
 - Camera permission flow and live video preview.
 - Manual four-point selection; current overlay placement uses a bounding rectangle derived from the selected points.
 - Adjustable reference opacity.
@@ -17,7 +17,7 @@
 
 ## Not implemented / limitations
 
-- The current lesson set is six examples, not a 100+ curriculum.
+- The current lesson set is 24 examples, not a 100+ curriculum.
 - Foundations is a learning-path category but does not yet have its own dedicated lesson.
 - Paper corner selection is manual. There is no automatic paper detection.
 - The camera overlay is a simple 2D bounding-box approximation. It is not perspective-corrected and does not use homography, stable tracking, ARKit, or ARCore.
@@ -28,9 +28,9 @@
 - Camera and service-worker APIs require HTTPS or localhost. The app shell must be loaded online once for service-worker caching.
 - No physical-device QA, accessibility audit, security review, or production deployment validation has been completed.
 
-## Production priorities
+## Remaining production priorities
 
-1. Expand the curriculum to 100+ curated lessons and add a versioned lesson schema.
+1. Continue expanding the 24-lesson curriculum toward 100+ curated lessons and add a versioned lesson schema.
 2. Add automatic paper quadrilateral detection with manual fallback.
 3. Implement perspective homography, lens correction, and stable frame-to-frame paper tracking.
 4. Define expected paths, tolerances, and per-step drawing rubrics.
