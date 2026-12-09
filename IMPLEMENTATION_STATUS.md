@@ -1,43 +1,42 @@
-# DrawMaster v2 — implementation status
+# DrawMaster — implementation status
 
-## Implemented in this prototype
+## Implemented in this repository
 
-- Responsive PWA shell, web app manifest, and service-worker caching.
-- Six starter lessons spanning five learning levels.
-- Cartoon and realistic lesson tracks with step-by-step SVG references.
-- Drawing canvas with finger, mouse, and stylus-compatible pointer events.
-- Pen, eraser, undo, clear, and per-lesson local save/restore.
-- Local lesson completion and progress tracking.
-- Camera access with browser permission.
-- Manual four-corner paper alignment (top-left, top-right, bottom-right, bottom-left).
-- Tiled planar reference overlay mapped to the selected quadrilateral.
-- Adjustable overlay opacity and scale, tracing styles, and practice-photo capture.
-- Local drawing-activity and ink-coverage estimates with an explicit non-AI disclaimer.
-- Local Teacher Mode assignments, summary, and JSON progress export.
-- No remote image upload and no third-party font fetch required by the current app shell.
+- Responsive static PWA interface, web app manifest, service worker, and offline fallback.
+- Six starter lessons spanning the five-level learning path.
+- Cartoon and realistic tracks.
+- SVG step references and step-by-step instructions.
+- Canvas input through pointer events (finger, mouse, stylus-compatible).
+- Pen, eraser, undo, clear, and per-lesson browser-local drawing persistence.
+- Local lesson completion and progress display.
+- Camera permission flow and live video preview.
+- Manual four-point selection; current overlay placement uses a bounding rectangle derived from the selected points.
+- Adjustable reference opacity.
+- Local Teacher Mode assignments, summary, and JSON export.
+- Browser-local storage; no remote image upload or account system.
 
-## Known limitations
+## Not implemented / limitations
 
-- Four-corner selection is manual; automatic paper detection is not implemented.
-- The overlay is a 2D planar approximation. It may distort under strong perspective or lens distortion.
-- This is not persistent 6DoF AR tracking and does not use ARKit/ARCore. If the device or paper moves, the learner must realign.
-- The evaluator reports drawing activity and canvas ink coverage. It does not understand semantic correctness (for example, whether a cat's ears are correctly placed) and must not be described as AI assessment.
-- Browser camera access and service-worker caching require HTTPS or localhost.
-- The PWA must be opened online once to cache its app shell.
-- LocalStorage is browser/device-specific, can be cleared, and is not cloud backup.
-- Teacher Mode is local-only: no accounts, remote classroom synchronization, or role-based access controls.
-- The current lesson set is a six-lesson starter catalogue, not a complete 100+ lesson curriculum.
-- Real-device QA, accessibility review, security review, and production deployment validation remain outstanding.
+- The current lesson set is six examples, not a 100+ curriculum.
+- Foundations is a learning-path category but does not yet have its own dedicated lesson.
+- Paper corner selection is manual. There is no automatic paper detection.
+- The camera overlay is a simple 2D bounding-box approximation. It is not perspective-corrected and does not use homography, stable tracking, ARKit, or ARCore.
+- The current practice check detects whether drawing strokes exist. It does not measure semantic correctness, ink coverage, or AI-based drawing quality.
+- Photo capture saves the camera frame; it does not currently composite the overlay into the saved image.
+- Teacher Mode is local-only. There are no accounts, remote classroom sync, or role-based access controls.
+- LocalStorage is browser/device-specific, may be cleared, and is not cloud backup.
+- Camera and service-worker APIs require HTTPS or localhost. The app shell must be loaded online once for service-worker caching.
+- No physical-device QA, accessibility audit, security review, or production deployment validation has been completed.
 
-## Recommended production work
+## Production priorities
 
-1. Expand the curriculum to 100+ curated lessons with a versioned content schema.
-2. Add automatic paper quadrilateral detection (for example, OpenCV.js) with manual fallback.
-3. Implement perspective homography, lens-distortion correction, and stable frame-to-frame paper tracking.
-4. Define expected paths, tolerances, and a per-step drawing rubric.
+1. Expand the curriculum to 100+ curated lessons and add a versioned lesson schema.
+2. Add automatic paper quadrilateral detection with manual fallback.
+3. Implement perspective homography, lens correction, and stable frame-to-frame paper tracking.
+4. Define expected paths, tolerances, and per-step drawing rubrics.
 5. Add semantic assessment using a validated on-device model or an explicitly consent-based backend vision service. Never expose private API keys in frontend code.
-6. Add parent/teacher access controls, learner profile isolation, and data export/deletion.
-7. Test camera, touch, stylus, accessibility, PWA installation, and offline reload on physical iOS/iPadOS and Android devices.
-8. Complete security review, CSP, deployment, and backup strategy.
+6. Add learner profiles, parent/teacher access controls, and data export/deletion.
+7. Test touch, stylus, camera, offline behavior, and installation on physical iOS/iPadOS and Android devices.
+8. Complete accessibility, security, CSP, deployment, and backup reviews.
 
-**Release classification:** Functional prototype / MVP. Not production-certified.
+**Release classification:** Starter prototype / MVP. Not production-certified.
