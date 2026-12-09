@@ -78,7 +78,7 @@
  }
  function refresh(){listGallery();report()}
  document.addEventListener("DOMContentLoaded",()=>{
-  setupTrace();
+  home();progress();setupTrace();
   $("#saveGallery")?.addEventListener("click",saveGallery);$("#refreshGallery")?.addEventListener("click",listGallery);
   $("#exportClassCsv")?.addEventListener("click",csvExport);$("#backupAll")?.addEventListener("click",backup);
   $("#restoreBackup")?.addEventListener("change",e=>{if(e.target.files?.[0])restore(e.target.files[0])});
