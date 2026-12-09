@@ -8,7 +8,7 @@
 
 - Five-level learning path: Foundations, Simple Objects, Animals & Cartoons, Human Drawing, and Advanced Art.
 - Cartoon and realistic learning tracks.
-- Six starter lessons with step-by-step instructions and SVG reference guides.
+- Twelve guided starter lessons with step-by-step instructions and SVG reference guides.
 - Responsive drawing canvas with finger, mouse, and stylus-compatible pointer events.
 - Pen, eraser, undo, clear, and per-lesson local drawing save/restore.
 - Local lesson completion and progress tracking.
@@ -64,9 +64,9 @@ DrawMaster/
 
 | Level | Focus | Included lessons |
 |---|---|---|
-| 1 | Foundations | Foundation level currently routes to the first starter lesson |
-| 2 | Simple objects | Flower, house |
-| 3 | Animals & cartoons | Cat, bird |
+| 1 | Foundations | Lines and curves; basic shapes |
+| 2 | Simple objects | Flower, house, apple, cup and saucer |
+| 3 | Animals & cartoons | Cat, bird, butterfly and tree study |
 | 4 | Human drawing | Human eye |
 | 5 | Advanced art | Shaded sphere |
 
