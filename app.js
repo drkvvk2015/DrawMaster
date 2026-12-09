@@ -15,7 +15,7 @@ const lessons=[
 
 ];
 let current=lessons[0],step=0,strokes=[],tool="pen",stream=null,corners=[],pick=false;
-const state=(()=>{try{return JSON.parse(localStorage.getItem("dm-state"))||{done:[],assignments:[]}}catch{return{done:[],assignments:[]}}})();
+const state=(()=>{try{const s=JSON.parse(localStorage.getItem("dm-state"))||{};return {...s,done:s.done||[],assignments:s.assignments||[],students:Array.isArray(s.students)?s.students:[],activeStudent:s.activeStudent||null}}catch{return{done:[],assignments:[],students:[],activeStudent:null}}})();
 function save(){try{localStorage.setItem("dm-state",JSON.stringify(state));progress();return true}catch(e){console.warn("DrawMaster could not save progress",e);const n=$("#network");if(n)n.textContent="Storage full — progress not saved";return false}}
 function progress(){$("#progressText").textContent=state.done.length+" of "+lessons.length+" lessons completed";$("#progressBar").style.width=(state.done.length/lessons.length*100)+"%"}
 function stopCamera(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}const video=$("#video");if(video)video.srcObject=null;pick=false;drawOverlay()}
@@ -67,3 +67,77 @@ $("#savePng")?.addEventListener("click",()=>{
 $$( "[data-tool]" ).forEach(b=>b.addEventListener("click",()=>{
  $$( "[data-tool]" ).forEach(x=>x.setAttribute("aria-pressed",String(x===b)));
 }));
+
+
+// Learner profiles and teacher follow-up assessment (device-local prototype; no authentication or cloud sync).
+let activeStudent=null;
+function profileId(){return activeStudent?.id||"default"}
+function syncStudentFromState(){if(!activeStudent)return;activeStudent.done=[...state.done];activeStudent.assignments=[...state.assignments];}
+function activateStudent(student){
+ syncStudentFromState();
+ activeStudent=student;
+ state.activeStudent=student.id;
+ state.done=[...(student.done||[])];
+ state.assignments=[...(student.assignments||[])];
+ save();
+ home();
+}
+function initProfiles(){
+ if(!state.students.length){
+  const starter={id:"learner-default",username:"learner",displayName:"My profile",interests:["drawing"],done:[...state.done],assignments:[...state.assignments],ratings:[]};
+  state.students.push(starter);state.activeStudent=starter.id;
+ }
+ activeStudent=state.students.find(s=>s.id===state.activeStudent)||state.students[0];
+ state.done=[...(activeStudent.done||[])];state.assignments=[...(activeStudent.assignments||[])];
+ renderProfile();
+}
+function renderProfile(){
+ const select=$("#profileSelect");if(!select)return;
+ select.innerHTML=state.students.map(s=>'<option value="'+safe(s.id)+'">'+safe(s.username)+' — '+safe(s.displayName)+'</option>').join("");
+ select.value=activeStudent?.id||"";
+ const summary=$("#profileSummary");
+ if(summary&&activeStudent)summary.innerHTML='<b>'+safe(activeStudent.displayName)+'</b> <span class="profile-handle">@'+safe(activeStudent.username)+'</span><p>Interests: '+safe((activeStudent.interests||[]).join(", ")||"Not added")+'</p><p>'+state.done.length+'/'+lessons.length+' lessons completed · '+(activeStudent.ratings||[]).length+' class ratings</p>';
+}
+$("#createProfile")?.addEventListener("click",()=>{
+ const username=$("#newUsername").value.trim().toLowerCase().replace(/[^a-z0-9_-]/g,"");
+ const displayName=$("#newDisplayName").value.trim();
+ const interests=$("#newInterests").value.split(",").map(x=>x.trim()).filter(Boolean).slice(0,10);
+ const msg=$("#profileMessage");
+ if(username.length<3){msg.textContent="Choose a username with at least 3 letters or numbers.";return}
+ if(!displayName){msg.textContent="Enter a display name.";return}
+ if(state.students.some(s=>s.username.toLowerCase()===username)){msg.textContent="That username is already used on this device.";return}
+ syncStudentFromState();
+ const student={id:"student-"+Date.now().toString(36),username,displayName,interests,done:[],assignments:[],ratings:[]};
+ state.students.push(student);activeStudent=student;state.activeStudent=student.id;state.done=[];state.assignments=[];save();renderProfile();home();
+ $("#newUsername").value="";$("#newDisplayName").value="";$("#newInterests").value="";msg.textContent="Profile created. This username is local to this device; it is not a secure sign-in.";
+});
+$("#profileSelect")?.addEventListener("change",e=>{const s=state.students.find(x=>x.id===e.target.value);if(s){activateStudent(s);renderProfile()}});
+const originalHome=home;
+home=function(){originalHome();renderProfile()};
+const originalProgress=progress;
+progress=function(){originalProgress();renderProfile()};
+const originalLoadDrawing=loadDrawing;
+loadDrawing=function(){try{strokes=JSON.parse(localStorage.getItem("dm-drawing-"+profileId()+"-"+current.id)||"[]")}catch{strokes=[]}redraw()};
+const originalSaveDrawing=saveDrawing;
+saveDrawing=function(){try{localStorage.setItem("dm-drawing-"+profileId()+"-"+current.id,JSON.stringify(strokes));return true}catch(e){console.warn(e);$("#feedback").textContent="Storage is full or unavailable. Export older drawings.";return false}};
+function renderRatings(){
+ const lessonSelect=$("#ratingLesson");if(!lessonSelect)return;
+ lessonSelect.innerHTML=lessons.map(l=>'<option value="'+safe(l.id)+'">'+safe(l.title)+'</option>').join("");
+ const rows=(activeStudent?.ratings||[]).slice().reverse();
+ $("#ratingHistory").innerHTML=rows.length?rows.map(r=>'<article class="rating-row"><b>'+safe(r.lesson)+'</b><span class="rating-stars">'+("★".repeat(r.score))+("☆".repeat(5-r.score))+'</span><small>'+safe(r.skill)+' · '+safe(r.date)+'</small><p>'+safe(r.comment||"No written feedback")+'</p></article>').join(""):"<p>No class ratings recorded yet.</p>";
+}
+$("#saveRating")?.addEventListener("click",()=>{
+ if(!activeStudent)return;
+ const lesson=lessons.find(l=>l.id===$("#ratingLesson").value);
+ const score=Number($("#ratingScore").value);
+ if(!lesson||!Number.isInteger(score)||score<1||score>5)return;
+ activeStudent.ratings=activeStudent.ratings||[];
+ activeStudent.ratings.push({lesson:lesson.title,lessonId:lesson.id,score,skill:$("#ratingSkill").value,comment:$("#ratingComment").value.trim(),date:new Date().toISOString().slice(0,10)});
+ syncStudentFromState();save();renderRatings();renderProfile();$("#ratingComment").value="";
+ $("#teacherSummary").textContent=state.done.length+" lessons completed · "+activeStudent.ratings.length+" class ratings for @"+activeStudent.username;
+});
+const originalTeacher=teacher;
+teacher=function(){originalTeacher();renderProfile();renderRatings();$("#teacherSummary").textContent=state.done.length+" lessons completed · "+(activeStudent?.ratings||[]).length+" class ratings for @"+(activeStudent?.username||"learner")};
+const originalExport=$("#export").onclick;
+$("#export").onclick=()=>download("drawmaster-"+(activeStudent?.username||"learner")+"-progress.json",JSON.stringify({profile:activeStudent,assignments:state.assignments,completedLessons:state.done,ratings:activeStudent?.ratings||[]},null,2),"application/json");
+initProfiles();home();
