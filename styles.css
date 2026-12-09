@@ -56,3 +56,21 @@ aside canvas{display:block;width:100%;height:auto;aspect-ratio:4/3;max-height:68
  aside canvas{min-height:240px;max-height:58svh}
  .canvas-actions button{flex:1 1 28%;font-size:13px;padding:9px 7px}
 }
+
+
+/* Learner profiles and class assessment */
+.profile-panel{background:#fff;border:1px solid #e3e8f2;border-radius:20px;padding:20px;margin:22px 0}
+.profile-panel h2{margin:4px 0 12px}
+.profile-create{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;align-items:end}
+.profile-create label{margin:0}
+.profile-create input{width:100%;margin:5px 0}
+.profile-message{font-size:13px;color:#667085}
+.profile-summary{background:#f5f7fc;border-radius:12px;padding:12px;margin-top:10px}
+.profile-summary p{margin:6px 0;color:#667085;font-size:14px}
+.profile-handle{color:#64748b;font-size:13px}
+#teacher textarea{width:100%;max-width:700px;display:block;border:1px solid #d9dfeb;border-radius:10px;padding:10px;font:inherit}
+.rating-row{padding:12px;border:1px solid #e5eaf2;border-radius:12px;margin:9px 0;background:white}
+.rating-row b,.rating-row small{display:block}
+.rating-row small{color:#667085;margin-top:5px}
+.rating-row p{margin:7px 0 0}
+.rating-stars{color:#bd7a17;font-size:19px;letter-spacing:2px}
