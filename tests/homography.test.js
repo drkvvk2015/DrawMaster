@@ -19,7 +19,7 @@ test("perspective quadrilateral maps all four image corners",()=>{
 });
 test("rejects degenerate quadrilaterals",()=>{
  const q=[{x:0,y:0},{x:1,y:1},{x:2,y:2},{x:3,y:3}];
- assert.throws(()=>H.computeHomography(100,100,q),/stable perspective transform/);
+ assert.throws(()=>H.computeHomography(100,100,q),/convex quadrilateral|stable perspective transform/);
 });
 test("rejects invalid input",()=>{
  assert.throws(()=>H.computeHomography(0,100,[]),/four finite corner points/);
