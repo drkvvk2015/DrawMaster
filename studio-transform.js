@@ -53,7 +53,7 @@
   panel.append(title,help,row,dx.wrap,dy.wrap,rotation.wrap,scale.wrap,status);
   const layerPanel=document.querySelector("#layerPanel");(layerPanel||canvas.parentElement).after(panel);
   const host=canvas.parentElement;const oldPosition=getComputedStyle(host).position;if(oldPosition==="static")host.style.position="relative";
-  const overlay=document.createElement("canvas");overlay.className="dm-selection-overlay";overlay.width=canvas.width;overlay.height=canvas.height;overlay.setAttribute("aria-hidden","true");host.append(overlay);
+  const overlay=document.createElement("canvas");overlay.className="dm-selection-overlay";overlay.width=canvas.width;overlay.height=canvas.height;overlay.setAttribute("aria-hidden","true");overlay.style.top=canvas.offsetTop+"px";overlay.style.left=canvas.offsetLeft+"px";overlay.style.width=canvas.clientWidth+"px";overlay.style.height=canvas.clientHeight+"px";host.append(overlay);
   const g=overlay.getContext("2d");let enabled=false,start=null,rect=null,indices=[],selectedLayerId=null;
   function point(event){const r=canvas.getBoundingClientRect();return {x:(event.clientX-r.left)*canvas.width/r.width,y:(event.clientY-r.top)*canvas.height/r.height}}
   function paint(){g.clearRect(0,0,overlay.width,overlay.height);if(!rect)return;const x=Math.min(rect.x1,rect.x2),y=Math.min(rect.y1,rect.y2),w=Math.abs(rect.x2-rect.x1),h=Math.abs(rect.y2-rect.y1);g.save();g.fillStyle="rgba(56,189,248,.12)";g.strokeStyle="#0284c7";g.lineWidth=3;g.setLineDash([12,8]);g.fillRect(x,y,w,h);g.strokeRect(x,y,w,h);g.restore()}
