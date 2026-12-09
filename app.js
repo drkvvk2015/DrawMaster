@@ -96,7 +96,7 @@ function renderProfile(){
  select.innerHTML=state.students.map(s=>'<option value="'+safe(s.id)+'">'+safe(s.username)+' — '+safe(s.displayName)+'</option>').join("");
  select.value=activeStudent?.id||"";
  const summary=$("#profileSummary");
- if(summary&&activeStudent)summary.innerHTML='<b>'+safe(activeStudent.displayName)+'</b> <span class="profile-handle">@'+safe(activeStudent.username)+'</span><p>Interests: '+safe((activeStudent.interests||[]).join(", ")||"Not added")+'</p><p>'+state.done.length+'/'+lessons.length+' lessons completed · '+(activeStudent.ratings||[]).length+' class ratings</p>';
+ if(summary&&activeStudent){const levelRows=[1,2,3,4,5].map(level=>{const items=lessons.filter(l=>l.level===level),done=items.filter(l=>(activeStudent.done||[]).includes(l.id)).length,pct=items.length?Math.round(done/items.length*100):0;return '<div class="level-progress"><span>Level '+level+' <small>'+done+'/'+items.length+' lessons</small></span><div class="mini-bar"><i style="width:'+pct+'%"></i></div></div>'}).join("");summary.innerHTML='<b>'+safe(activeStudent.displayName)+'</b> <span class="profile-handle">@'+safe(activeStudent.username)+'</span><p>Interests: '+safe((activeStudent.interests||[]).join(", ")||"Not added")+'</p><p>'+state.done.length+'/'+lessons.length+' lessons completed · '+(activeStudent.ratings||[]).length+' class ratings</p><div class="profile-levels">'+levelRows+'</div>'}
 }
 $("#createProfile")?.addEventListener("click",()=>{
  const username=$("#newUsername").value.trim().toLowerCase().replace(/[^a-z0-9_-]/g,"");
