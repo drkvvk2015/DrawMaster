@@ -174,7 +174,7 @@ DrawMaster/
 ├── experience.js
 ├── experience.css
 ├── vision-assessment.js
-├── vision-assessment.css
+├── vision-assessment.css\n├── project-model.js\n├── project-store.js\n├── project-studio.js
 ├── sw.js
 ├── manifest.webmanifest
 ├── offline.html
@@ -208,7 +208,7 @@ node --check vision-assessment.js
 
 The automated geometry tests do not replace a real canvas visual test. The mesh renderer, camera coordinate mapping, stylus pressure behaviour and camera preview must be verified on physical devices.
 
-## Current release gates
+## Editable project layers (preview)\n\nThe Studio preview now supports multiple independently editable stroke layers, layer visibility, opacity, rename, reorder, deletion, and a bounded 60-state undo/redo history. Layered projects are stored in the existing local IndexedDB project repository; the document model already validates multiple layers, so earlier single-layer projects remain readable. This is browser-local preview functionality and still requires real-device interaction testing. The existing legacy lesson-drawing storage remains separate.\n\n## Current release gates
 
 - [ ] Merge and test the welcome/onboarding and Studio upgrade PRs in dependency order.
 - [ ] Validate four-corner tracing on Android and iPad cameras under real lighting.
