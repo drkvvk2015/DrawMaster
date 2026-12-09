@@ -1,5 +1,5 @@
 const test=require("node:test");const assert=require("node:assert/strict");const fs=require("node:fs");
-test("layer manager is loaded after the drawing application and precached",()=>{const html=fs.readFileSync("index.html","utf8"),sw=fs.readFileSync("sw.js","utf8");assert.ok(html.indexOf('src="app.js"')<html.indexOf('src="studio-layers.js"'));assert.match(sw,/"\.\/studio-layers\.js"/);assert.match(sw,/drawmaster-studio-v15/)});
+test("layer manager is loaded after the drawing application and precached",()=>{const html=fs.readFileSync("index.html","utf8"),sw=fs.readFileSync("sw.js","utf8");assert.ok(html.indexOf('src="app.js"')<html.indexOf('src="studio-layers.js"'));assert.match(sw,/"\.\/studio-layers\.js"/);assert.match(sw,/drawmaster-studio-v16/)});
 test("layer manager exposes real layer operations and bounded history",()=>{const js=fs.readFileSync("studio-layers.js","utf8");for(const token of ["MAX_HISTORY=60","layer.opacity","layer.visible","function move","function redrawComposite","function documentData","DrawMasterLayers"])assert.ok(js.includes(token),token)});
 test("layer manager script parses",()=>{const {spawnSync}=require("node:child_process");const result=spawnSync(process.execPath,["--check","studio-layers.js"],{encoding:"utf8"});assert.equal(result.status,0,result.stderr)});
 
