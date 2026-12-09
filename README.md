@@ -133,3 +133,28 @@ The local prototype supports multiple learner profiles on one browser/device. Ea
 - Camera/photo sketch submission with local preview, rotation, and a learner self-review checklist that produces a practice plan.
 - Sketch images are processed locally in the browser and are not uploaded by this feature.
 - **AI assessment is not yet enabled.** Reliable visual comparison and annotated AI feedback require a configured vision model (on-device or consent-based backend); no API key is embedded in this static frontend.
+
+
+## Optional AI sketch assessment (P3)
+
+The offline checklist remains available without an AI service. An optional AI feedback action sends the selected image only after the learner/guardian/teacher checks the consent box and taps **Send sketch for AI feedback**.
+
+### Deployment
+
+The AI endpoint is a Vercel serverless function at `/api/assess-sketch`. GitHub Pages is static hosting and cannot run this function. To enable AI assessment, deploy the repository to Vercel (or adapt the endpoint to another trusted server), then configure the server-side environment variable:
+
+- `GEMINI_API_KEY` — Google Gemini API key. Store it in Vercel project Environment Variables; never put it in HTML, JavaScript, or a committed file.
+
+The endpoint currently uses `gemini-3.1-flash-lite`, accepts JPEG/PNG/WebP up to 5 MB, limits prompt/output lengths, and returns structured suggestions. The image is not stored by this application endpoint. Provider processing and retention are governed by the provider's terms and account tier. Google states that free-tier content may be used to improve its products; review the current terms before enabling this for learner images. For sensitive or children's images, do not use the free tier; obtain appropriate guardian/teacher permission and use a provider configuration with suitable data protections. See [Gemini API pricing and data-use notes](https://ai.google.dev/gemini-api/docs/pricing).
+
+### What AI feedback does and does not do
+
+- Gives descriptive feedback on visible strengths, proportions, placement, line quality, details and shading.
+- Suggests a short next exercise in supportive language.
+- Does not identify the learner, assign a validated grade, or establish artistic ability.
+- Does not compare against the lesson reference image in this initial integration. A reference-aware comparison and annotated overlays are a later stage.
+- The offline self-review continues to work if the backend is not configured or unavailable.
+
+### Local development
+
+The static app can still be run with a static server, but the AI route will return an unavailable message. To test the serverless route, deploy a preview to Vercel with the environment variable configured. Do not test with identifiable children's photos.
