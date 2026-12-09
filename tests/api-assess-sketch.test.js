@@ -19,7 +19,7 @@ function invoke(method, headers = {}, body = {}) {
 }
 
 test("all application JavaScript files parse", () => {
-  const files = ["app.js", "curriculum.js", "features.js", "experience.js", "vision-assessment.js", "sw.js", "api/assess-sketch.js"];
+  const files = ["app.js", "homography.js", "curriculum.js", "features.js", "experience.js", "vision-assessment.js", "sw.js", "api/assess-sketch.js"];
   for (const file of files) {
     const result = spawnSync(process.execPath, ["--check", file], { encoding: "utf8" });
     assert.equal(result.status, 0, file + ": " + result.stderr);
@@ -82,4 +82,14 @@ test("iPad portrait lessons keep the reference guide above the practice canvas",
   assert.match(css, /@media \(orientation:portrait\) and \(min-width:700px\)/);
   assert.match(css, /\.lesson-grid>div\{order:1;width:100%\}/);
   assert.match(css, /\.lesson-grid>aside\{order:2;width:100%\}/);
+});
+
+test("Studio perspective engine loads before the application and is precached", () => {
+  const html = fs.readFileSync("index.html", "utf8");
+  const sw = fs.readFileSync("sw.js", "utf8");
+  assert.ok(html.indexOf('src="homography.js"') < html.indexOf('src="app.js"'));
+  assert.match(html, /href="studio.css"/);
+  assert.match(sw, /drawmaster-studio-v13/);
+  assert.match(sw, /"\.\/homography\.js"/);
+  assert.match(sw, /"\.\/studio\.css"/);
 });
