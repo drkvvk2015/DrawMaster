@@ -106,7 +106,7 @@
  }
  function init(){
   if(!$("#projectControls")||$("#layerPanel"))return;
-  makePanel();initialDocument();
+  redraw=redrawComposite;makePanel();initialDocument();
   const save=$("#saveProject"),open=$("#openProject");
   if(save){const replacement=save.cloneNode(true);save.replaceWith(replacement);replacement.addEventListener("click",saveProject)}
   if(open){const replacement=open.cloneNode(true);open.replaceWith(replacement);replacement.addEventListener("click",openProject)}
@@ -116,8 +116,8 @@
   canvas.addEventListener("pointercancel",()=>{if(active()){strokes=active().strokes;record();renderLayers()}});
   $("#layerOpacity").addEventListener("change",()=>record());
   // Wrap clear/undo so history follows the original toolbar actions.
-  $("#clear")?.addEventListener("click",()=>{if(active()){active().strokes=[];strokes=active().strokes;redraw();record()}});
-  $("#undo")?.addEventListener("click",()=>{if(active()){active().strokes.pop();strokes=active().strokes;redraw();record()}});
+  $("#clear")?.addEventListener("click",()=>{if(active()){active().strokes=strokes;record();renderLayers()}});
+  $("#undo")?.addEventListener("click",()=>{if(active()){active().strokes=strokes;record();renderLayers()}});
   window.DrawMasterLayers={getDocument:documentData,record,restore};
  }
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,{once:true});else init();
