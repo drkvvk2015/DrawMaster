@@ -19,7 +19,7 @@ function invoke(method, headers = {}, body = {}) {
 }
 
 test("all application JavaScript files parse", () => {
-  const files = ["app.js", "homography.js", "curriculum.js", "features.js", "experience.js", "vision-assessment.js", "sw.js", "api/assess-sketch.js"];
+  const files = ["app.js", "homography.js", "curriculum.js", "features.js", "experience.js", "vision-assessment.js", "studio-layers.js", "sw.js", "api/assess-sketch.js"];
   for (const file of files) {
     const result = spawnSync(process.execPath, ["--check", file], { encoding: "utf8" });
     assert.equal(result.status, 0, file + ": " + result.stderr);
@@ -93,10 +93,10 @@ test("Studio perspective engine loads before the application and is precached", 
   assert.ok(html.indexOf('src="project-model.js"') < html.indexOf('src="app.js"'));
   assert.ok(html.indexOf('src="project-store.js"') < html.indexOf('src="app.js"'));
   assert.match(html, /src="project-studio.js"/);
-  assert.match(sw, /drawmaster-studio-v14/);
+  assert.match(sw, /drawmaster-studio-v15/);
   assert.match(sw, /"\.\/homography\.js"/);
   assert.match(sw, /"\.\/studio\.css"/);
   assert.match(sw, /"\.\/project-model\.js"/);
   assert.match(sw, /"\.\/project-store\.js"/);
-  assert.match(sw, /"\.\/project-studio\.js"/);
+  assert.match(sw, /"\.\/project-studio\.js"/);\n  assert.match(sw, /"\.\/studio-layers\.js"/);
 });
