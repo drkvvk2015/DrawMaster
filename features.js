@@ -67,7 +67,7 @@
    msg.textContent="Backup restored. Reloading the app.";location.reload();
   }catch(e){msg.textContent="Restore failed: "+e.message}
  }
- function deleteProfile(){
+ async function deleteProfile(){
   const student=activeStudent;if(!student)return;
   if(state.students.length<2){$("#privacyMessage").textContent="Create another learner profile before deleting the only profile.";return}
   if(!confirm("Permanently delete this learner profile, its local drawings and ratings?"))return;
