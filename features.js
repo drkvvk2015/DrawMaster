@@ -41,11 +41,13 @@
  }
  async function saveGallery(){
   const c=$("#canvas");if(!c)return;
+  const profileId=profile(),lessonId=lesson(),lessonTitle=String(current?.title||"Drawing").slice(0,120),savedStrokes=getStrokes();
   c.toBlob(async blob=>{if(!blob){$("#feedback").textContent="Could not save gallery preview.";return}
-   const image=await new Promise(resolve=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>resolve("");r.readAsDataURL(blob)});
-   const record={profileId:profile(),lessonId:lesson(),lessonTitle:current.title,createdAt:Date.now(),image,strokes:getStrokes()};
-   try{await dbOp("readwrite",s=>s.add(record));$("#feedback").textContent="Saved to your local drawing gallery.";listGallery()}
-   catch(e){$("#feedback").textContent="Gallery storage is full or unavailable. Export this drawing as PNG."}
+   try{
+    const image=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(new Error("Could not read drawing preview."));r.readAsDataURL(blob)});
+    const record={profileId,lessonId,lessonTitle,createdAt:Date.now(),image,strokes:savedStrokes};
+    await dbOp("readwrite",s=>s.add(record));$("#feedback").textContent="Saved to your local drawing gallery.";await listGallery();
+   }catch(e){$("#feedback").textContent="Gallery storage is full or unavailable. Export this drawing as PNG."}
   },"image/png");
  }
  function report(){
@@ -62,23 +64,68 @@
   const blob=new Blob([csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="drawmaster-class-report.csv";a.click();URL.revokeObjectURL(url);
  }
  async function backup(){
-  const data={schema:"drawmaster-backup-v1",createdAt:new Date().toISOString(),state:JSON.parse(JSON.stringify(state)),drawings:[]};
-  for(const key of Object.keys(localStorage))if(key.startsWith("dm-drawing-")){try{data.drawings.push({key,value:JSON.parse(localStorage.getItem(key))})}catch{}}
-  try{data.gallery=await dbOp("readonly",s=>s.getAll())}catch{data.gallery=[]}
-  const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="drawmaster-full-backup.json";a.click();URL.revokeObjectURL(url);
-  $("#privacyMessage").textContent="Backup exported. Keep this file private: it may contain learner labels, comments and artwork.";
+  const button=$("#backupAll"),msg=$("#privacyMessage");
+  try{
+   const data={schema:"drawmaster-backup-v1",createdAt:new Date().toISOString(),state:JSON.parse(JSON.stringify(state)),drawings:[]};
+   for(const key of Object.keys(localStorage))if(key.startsWith("dm-drawing-")){const value=localStorage.getItem(key);if(value===null)continue;data.drawings.push({key,value:JSON.parse(value)})}
+   data.gallery=await dbOp("readonly",s=>s.getAll());
+   const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="drawmaster-full-backup.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+   msg.textContent="Backup exported. Keep this file private: it may contain learner labels, comments and artwork.";
+  }catch(e){msg.textContent="Backup could not be completed. No backup was exported; check browser storage and try again."}
+ }
+ async function replaceGallery(records){
+  const db=await openDB();
+  return new Promise((resolve,reject)=>{
+   const tx=db.transaction(storeName,"readwrite"),store=tx.objectStore(storeName);
+   tx.oncomplete=()=>{db.close();resolve()};
+   tx.onabort=()=>{db.close();reject(tx.error||new Error("Gallery transaction aborted"))};
+   tx.onerror=()=>{};
+   store.clear();
+   records.forEach(record=>store.add(record));
+  });
+ }
+ function sanitizeStrokes(value){
+  if(!Array.isArray(value)||value.length>10000)throw new Error("Backup contains invalid drawing strokes.");
+  return value.map(stroke=>{
+   if(!stroke||!Array.isArray(stroke.points)||stroke.points.length>20000)throw new Error("Backup contains an invalid stroke.");
+   const size=Number(stroke.size);if(!Number.isFinite(size)||size<1||size>100)throw new Error("Backup contains an invalid brush size.");
+   const tool=stroke.tool==="eraser"?"eraser":"pen",color=typeof stroke.color==="string"&&/^#[0-9a-f]{6}$/i.test(stroke.color)?stroke.color:"#263754";
+   const points=stroke.points.map(p=>{const x=Number(p?.x),y=Number(p?.y);if(!Number.isFinite(x)||!Number.isFinite(y)||x<0||y<0||x>1200||y>900)throw new Error("Backup contains invalid drawing coordinates.");return {x,y,pressure:Math.max(0,Math.min(1,Number(p.pressure)||0.5))}});
+   return {tool,color,size,points};
+  });
  }
  async function restore(file){
-  const msg=$("#privacyMessage");try{
+  const msg=$("#privacyMessage");let priorState=null,priorDrawings=[],priorGallery=[];
+  try{
    const raw=JSON.parse(await file.text());if(!raw||raw.schema!=="drawmaster-backup-v1"||!raw.state||!Array.isArray(raw.state.students)||!Array.isArray(raw.drawings)||raw.drawings.length>5000)throw new Error("Unsupported or incomplete backup file.");
    const validId=x=>typeof x==="string"&&x.length<=100&&/^[a-zA-Z0-9_-]+$/.test(x);
    const students=raw.state.students.map(p=>{if(!p||!validId(p.id))throw new Error("Backup contains an invalid learner profile.");return {id:p.id,username:String(p.username||"").slice(0,40),displayName:String(p.displayName||"").slice(0,80),interests:String(p.interests||"").slice(0,160),done:Array.isArray(p.done)?p.done.filter(x=>typeof x==="string"&&x.length<=100).slice(0,500):[],assignments:Array.isArray(p.assignments)?p.assignments.slice(0,500):[],ratings:Array.isArray(p.ratings)?p.ratings.slice(0,500):[]}});
-   const allowedKeys=raw.drawings.map(x=>{if(!x||typeof x.key!=="string"||!/^dm-drawing-[a-zA-Z0-9_-]+-[a-zA-Z0-9_-]+$/.test(x.key))throw new Error("Backup contains an invalid drawing key.");return {key:x.key,value:x.value}});
-   const restoredState={students,activeStudent:students.some(p=>p.id===raw.state.activeStudent)?raw.state.activeStudent:(students[0]?.id||null),done:[],assignments:[]};
+   if(!students.length)throw new Error("Backup must contain at least one learner.");
+   const allowedKeys=raw.drawings.map(x=>{if(!x||typeof x.key!=="string"||!/^dm-drawing-[a-zA-Z0-9_-]+-[a-zA-Z0-9_-]+$/.test(x.key))throw new Error("Backup contains an invalid drawing key.");return {key:x.key,value:sanitizeStrokes(x.value)}});
+   const active=students.find(p=>p.id===raw.state.activeStudent)||students[0];
+   const restoredState={students,activeStudent:active.id,done:active.done,assignments:active.assignments};
+   const gallery=[];
+   if(raw.gallery!==undefined&&!Array.isArray(raw.gallery))throw new Error("Backup gallery data is invalid.");
+   if((raw.gallery||[]).length>5000)throw new Error("Backup contains too many gallery records.");
+   for(const item of raw.gallery||[]){
+    if(!item||!validId(String(item.profileId||""))||typeof item.image!=="string"||!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(item.image)||item.image.length>5*1024*1024)throw new Error("Backup contains an invalid gallery image.");
+    gallery.push({profileId:item.profileId,lessonId:String(item.lessonId||"").slice(0,100),lessonTitle:String(item.lessonTitle||"").slice(0,120),createdAt:Number(item.createdAt)||Date.now(),image:item.image,strokes:sanitizeStrokes(item.strokes)});
+   }
    if(!confirm("Restore this backup? Current local learner data will be replaced."))return;
-   const priorState=localStorage.getItem("dm-state"),priorDrawings=Object.keys(localStorage).filter(k=>k.startsWith("dm-drawing-")).map(k=>[k,localStorage.getItem(k)]);
-   try{localStorage.setItem("dm-state",JSON.stringify(restoredState));for(const k of Object.keys(localStorage))if(k.startsWith("dm-drawing-"))localStorage.removeItem(k);allowedKeys.forEach(x=>localStorage.setItem(x.key,JSON.stringify(x.value)))}catch(storageError){if(priorState===null)localStorage.removeItem("dm-state");else localStorage.setItem("dm-state",priorState);for(const k of Object.keys(localStorage))if(k.startsWith("dm-drawing-"))localStorage.removeItem(k);priorDrawings.forEach(([k,v])=>localStorage.setItem(k,v));throw storageError}
-   if(Array.isArray(raw.gallery)&&raw.gallery.length<=5000){try{await dbOp("readwrite",s=>s.clear());for(const item of raw.gallery){if(!item||!validId(String(item.profileId||""))||typeof item.image!=="string"||!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(item.image)||!Array.isArray(item.strokes))continue;await dbOp("readwrite",s=>s.add({profileId:item.profileId,lessonId:String(item.lessonId||"").slice(0,100),lessonTitle:String(item.lessonTitle||"").slice(0,120),createdAt:Number(item.createdAt)||Date.now(),image:item.image,strokes:item.strokes.slice(0,10000)}))}}catch{msg.textContent="Backup restored, but gallery restoration was incomplete."}}
+   priorState=localStorage.getItem("dm-state");priorDrawings=Object.keys(localStorage).filter(k=>k.startsWith("dm-drawing-")).map(k=>[k,localStorage.getItem(k)]);
+   priorGallery=await dbOp("readonly",s=>s.getAll());
+   try{
+    localStorage.setItem("dm-state",JSON.stringify(restoredState));
+    for(const k of Object.keys(localStorage))if(k.startsWith("dm-drawing-"))localStorage.removeItem(k);
+    allowedKeys.forEach(x=>localStorage.setItem(x.key,JSON.stringify(x.value)));
+    await replaceGallery(gallery);
+   }catch(storageError){
+    if(priorState===null)localStorage.removeItem("dm-state");else localStorage.setItem("dm-state",priorState);
+    for(const k of Object.keys(localStorage))if(k.startsWith("dm-drawing-"))localStorage.removeItem(k);
+    priorDrawings.forEach(([k,v])=>localStorage.setItem(k,v));
+    try{await replaceGallery(priorGallery)}catch(rollbackError){console.error("Gallery rollback failed",rollbackError)}
+    throw storageError;
+   }
    msg.textContent="Backup restored. Reloading the app.";location.reload();
   }catch(e){msg.textContent="Restore failed: "+e.message}
  }
