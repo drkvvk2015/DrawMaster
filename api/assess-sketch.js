@@ -35,10 +35,10 @@ module.exports = async function handler(req, res) {
     ].join("\n");
 
     const upstream = await fetch(
-      "https://generativelanguage.googleapis.com/v1beta/models/" + MODEL + ":generateContent?key=" + encodeURIComponent(apiKey),
+      "https://generativelanguage.googleapis.com/v1beta/models/" + MODEL + ":generateContent",
       {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
         body: JSON.stringify({
           contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: match[1], data: match[2] } }] }],
           generationConfig: { temperature: 0.25, responseMimeType: "application/json" }
@@ -47,7 +47,7 @@ module.exports = async function handler(req, res) {
     );
     if (!upstream.ok) {
       const detail = await upstream.text();
-      return res.status(upstream.status === 429 ? 429 : 502).json({ error: upstream.status === 429 ? "AI service rate limit reached. Try later." : "The vision service could not assess this image.", detail: detail.slice(0, 400) });
+      return res.status(upstream.status === 429 ? 429 : 502).json({ error: upstream.status === 429 ? "AI service rate limit reached. Try later." : "The vision service could not assess this image." });
     }
     const payload = await upstream.json();
     const output = payload.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("").trim();
