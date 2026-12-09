@@ -158,11 +158,12 @@ $("#welcomeEnter")?.addEventListener("click",()=>{
 });
 $("#welcomeRegister")?.addEventListener("click",()=>{
  const name=$("#welcomeDisplayName").value.trim();
- const username=$("#welcomeUsername").value.trim();
- if(!name||username.replace(/[^a-z0-9_-]/gi,"").length<3){$("#welcomeMessage").textContent="Enter a display name and a username with at least 3 letters or numbers.";return;}
+ const username=$("#welcomeUsername").value.trim().toLowerCase().replace(/[^a-z0-9_-]/g,"");
+ if(!name||username.length<3){$("#welcomeMessage").textContent="Enter a display name and a username with at least 3 letters or numbers.";return;}
+ const previousCount=state.students.length;
  $("#newDisplayName").value=name;$("#newUsername").value=username;$("#newInterests").value=$("#welcomeInterests").value;
  $("#createProfile").click();
- if(activeStudent&&activeStudent.displayName===name){
+ if(state.students.length>previousCount&&activeStudent?.username===username){
   $("#welcomeMessage").textContent="Welcome, "+activeStudent.displayName+"! Your drawing space is ready.";
   home();view("home");
  }else{$("#welcomeMessage").textContent=$("#profileMessage").textContent;}
