@@ -52,3 +52,15 @@
 - Keyboard focus indicators and reduced-motion preferences are supported.
 
 These changes still require hands-on iPad Safari testing. GitHub-hosted runner allocation is controlled by GitHub and cannot be repaired solely by changing repository source.
+
+
+## P3 — optional AI sketch feedback integration
+
+- Added a consent-gated frontend action; no image is sent until the user checks the permission box and explicitly submits.
+- Added a Vercel serverless endpoint using a server-side `GEMINI_API_KEY`; no provider secret is present in client code.
+- Added input validation (JPEG/PNG/WebP, 5 MB limit), structured JSON response handling, and safe text-only DOM rendering.
+- Kept offline checklist feedback available as a fallback.
+- The endpoint is not executable on GitHub Pages. AI assessment requires a Vercel (or equivalent serverless) deployment and environment-variable configuration.
+- Provider data handling depends on the account tier and current terms. The Gemini API free tier may use content to improve Google products; do not use it for identifiable learner/child images. Obtain appropriate permission and use an approved data-protected configuration.
+- This first AI pass gives general visual critique only. It does not compare with the lesson reference, draw annotations on the uploaded image, or provide a validated score.
+- No live provider call or physical iPad test has been performed in this repository session. Deployment configuration and end-to-end verification remain pending.
