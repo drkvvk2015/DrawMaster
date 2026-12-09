@@ -2,149 +2,114 @@
 
 **An offline-first drawing academy for learners of all ages.** DrawMaster helps beginners and developing artists learn drawing through guided lessons, hands-on practice, camera-assisted paper tracing, and locally stored progress.
 
-> **Project status:** Functional prototype / MVP (v2). This repository is not yet a production release. The camera overlay and practice evaluator have the limitations documented below.
+> **Status:** Functional starter prototype / MVP. This repository is not a production release. See [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) for verified scope and limitations.
 
-## Highlights
+## Features
 
-- **Five learning levels:** Foundations, Simple Objects, Animals & Cartoons, Human Drawing, and Advanced Art.
-- **Two learning tracks:** Cartoon & Character and Realistic Drawing.
-- **Guided lessons:** Step-by-step instructions with visual SVG references.
-- **Multi-input drawing canvas:** Finger, mouse, and stylus input through browser pointer events.
-- **Practice tools:** Pen, eraser, undo, clear, and per-lesson local save/restore.
-- **Camera Studio:** Live camera preview, adjustable reference opacity and scale, tracing styles, and practice-photo capture.
-- **Paper alignment:** Manually select the four paper corners to map the reference overlay onto the paper as a 2D planar approximation.
-- **Local progress:** Lesson completion and practice progress are stored in the browser.
-- **Teacher Mode:** Create local assignments, review a device-local summary, and export progress as JSON.
-- **Installable PWA:** Responsive layout, web app manifest, and service-worker app-shell caching.
-- **Privacy-first prototype:** No account required, no remote image upload, and no third-party font fetch in the current app shell.
+- Five-level learning path: Foundations, Simple Objects, Animals & Cartoons, Human Drawing, and Advanced Art.
+- Cartoon and realistic learning tracks.
+- Six starter lessons with step-by-step instructions and SVG reference guides.
+- Responsive drawing canvas with finger, mouse, and stylus-compatible pointer events.
+- Pen, eraser, undo, clear, and per-lesson local drawing save/restore.
+- Local lesson completion and progress tracking.
+- Camera Studio with browser camera access and adjustable reference opacity.
+- Manual four-corner paper selection with a simple 2D bounding-box overlay approximation.
+- Local Teacher Mode: create assignments, review a local summary, and export progress as JSON.
+- Installable PWA with web app manifest, service-worker caching, and offline fallback.
+- No sign-in, remote image upload, or external font dependency in the current prototype.
 
-## Supported platforms
+## Platforms
 
-- iPhone and iPad (Safari / Add to Home Screen)
-- Android phones and tablets (modern browsers)
-- Desktop browsers
-
-The interface is responsive. Browser camera access and service workers require a secure context: HTTPS or localhost.
+Responsive for iPhone, iPad, Android phones/tablets, and desktop browsers. Camera access and service workers require HTTPS or localhost.
 
 ## Quick start
 
-No build step or package installation is required for the current static prototype.
+No build step or package installation is required.
 
-### Python
-
+**Python**
 ```bash
-cd DrawMaster
 python -m http.server 8080
 ```
+Open http://localhost:8080.
 
-Open [http://localhost:8080](http://localhost:8080).
-
-### Node.js
-
+**Node.js**
 ```bash
 npx serve .
 ```
 
-Open the local URL printed by the server.
+## Install on iPhone or iPad
 
-## Install as an app
-
-1. Host the project on an HTTPS origin.
-2. Open the site in Safari on iPhone/iPad or a supported browser on Android/desktop.
-3. On iPhone/iPad, choose **Share → Add to Home Screen**.
-4. Launch the installed app once while online so the service worker can cache the application shell.
-5. Reopen the app; the cached shell and locally stored progress are available offline.
+1. Deploy the project to an HTTPS host.
+2. Open the URL in Safari.
+3. Choose **Share → Add to Home Screen**.
+4. Launch the installed app once while online so the service worker can cache the app shell.
+5. Reopen the app. The shell and browser-local progress are available offline.
 
 ## Project structure
 
 ```text
 DrawMaster/
-├── assets/
-│   └── icon.svg
-├── index.html                 # Main application interface
-├── styles.css                 # Responsive UI and drawing studio styles
-├── app.js                     # Lessons, canvas, camera, local progress, teacher mode
-├── sw.js                      # Service-worker cache
-├── manifest.webmanifest       # PWA metadata
-├── offline.html                # Offline fallback page
+├── assets/icon.svg
+├── index.html
+├── styles.css
+├── app.js
+├── sw.js
+├── manifest.webmanifest
+├── offline.html
 ├── README.md
-└── IMPLEMENTATION_STATUS.md   # Implemented scope and known limitations
+└── IMPLEMENTATION_STATUS.md
 ```
 
-## Current lesson catalogue
+## Starter curriculum
 
-The prototype includes six starter lessons covering the five-level learning path:
-
-| Level | Focus | Starter lessons |
+| Level | Focus | Included lessons |
 |---|---|---|
-| 1 | Foundations | Core drawing foundations |
-| 2 | Simple Objects | House, flower |
-| 3 | Animals & Cartoons | Cat, bird |
-| 4 | Human Drawing | Human eye |
-| 5 | Advanced Art | Sphere shading |
+| 1 | Foundations | Foundation level currently routes to the first starter lesson |
+| 2 | Simple objects | Flower, house |
+| 3 | Animals & cartoons | Cat, bird |
+| 4 | Human drawing | Human eye |
+| 5 | Advanced art | Shaded sphere |
 
-The curriculum is intentionally a starter set, not yet a complete 100+ lesson library.
+This is a six-lesson starter catalogue, not a complete 100+ lesson curriculum.
 
-## Camera Studio: how alignment works
+## Camera Studio
 
-1. Open a lesson and enter Camera Studio.
-2. Allow camera access.
-3. Position the device above a flat, well-lit sheet of paper.
-4. Select **Scan paper corners**.
-5. Tap the paper corners in this order: top-left, top-right, bottom-right, bottom-left.
-6. Adjust reference opacity and size, then trace.
-7. Capture a practice photo if required.
+1. Open Camera Studio and grant browser camera permission.
+2. Place the device above a flat, well-lit sheet of paper.
+3. Select **Select paper corners** and tap the four visible corners clockwise.
+4. Adjust reference opacity and practise tracing.
 
-The current implementation uses a tiled 2D planar approximation. It is **not** persistent 6DoF tracking and does not use ARKit or ARCore. If the device or paper moves, realign the four corners.
+**Important:** the current code uses the selected points to calculate a bounding rectangle. It does not perform perspective homography, paper-edge detection, frame-to-frame tracking, or true AR. If the paper or device moves, realign. The current practice check only confirms drawing activity; it is not semantic or AI assessment. The photo capture currently saves the camera frame, not a composited tracing overlay.
 
-## Privacy and data handling
+## Privacy and data
 
-- No sign-in or cloud account is required.
-- Lesson progress, saved drawings, and teacher assignments are stored locally in browser storage.
-- Camera access is requested by the browser and processed in the local page.
-- The current prototype does not upload practice images to a server.
-- Browser storage is device- and browser-specific and may be cleared by the user.
-- Do not use real children's personal information in this prototype.
-- Before production, add clear consent flows, profile isolation, parent/teacher access controls, data export/deletion, and a documented retention policy.
+- No account is required.
+- Drawings, progress, and assignments are stored in browser localStorage.
+- Camera access is requested by the browser; the prototype does not upload images.
+- Local data is browser/device-specific and can be cleared. It is not cloud backup.
+- Avoid entering children's identifying information in this prototype.
+- Production use needs consent, learner-profile isolation, parent/teacher permissions, retention rules, and data export/deletion controls.
 
-## Known limitations — read before deployment
+## Known limitations
 
-- Paper corners are selected manually; automatic paper detection is not implemented.
-- Overlay alignment is a 2D planar approximation, not full ARKit/ARCore world tracking or stable 6DoF tracking.
-- The practice evaluator measures drawing activity / ink coverage. It does not determine whether the subject is correctly drawn and is **not AI assessment**.
-- Semantic drawing assessment requires a validated on-device model or an explicitly consent-based backend vision service. Never place private API keys in browser JavaScript.
-- Teacher Mode is local to one device; there are no user accounts, remote classroom sync, or role-based access controls.
-- Offline availability begins after the app shell has been loaded online once.
-- Local browser storage can be cleared and is not a backup system.
-- Real-device testing on iOS/iPadOS, Android, camera hardware, stylus input, and offline reload is still required.
+- Six starter lessons only; no full lesson authoring system or 100+ lesson library.
+- No automatic paper detection or perspective-corrected AR overlay.
+- No semantic drawing verification or AI scoring.
+- Teacher Mode is local-only; no login, remote classroom sync, or role-based access.
+- Offline caching starts after the app shell is first loaded online.
+- Real-device QA, accessibility review, security review, and production deployment validation are outstanding.
 
 ## Roadmap
 
-### Next engineering priorities
-
-1. Expand the curated curriculum to 100+ lessons using a versioned lesson schema.
-2. Add automatic paper-edge detection with manual-corner fallback.
-3. Implement perspective homography, lens correction, and stable frame-to-frame paper tracking.
+1. Expand the curriculum to 100+ curated lessons with a versioned lesson schema.
+2. Add automatic paper-edge detection and perspective homography, with manual fallback.
+3. Add stable paper tracking and optional native ARKit/ARCore integration.
 4. Define per-step drawing rubrics, expected paths, and geometric tolerances.
-5. Evaluate on-device semantic drawing assessment; provide opt-in consent for any remote processing.
-6. Add learner profiles, parent/teacher permissions, export/delete controls, and safer child-oriented defaults.
-7. Add accessibility improvements and test touch, stylus, keyboard, camera, and offline behavior on physical devices.
-8. Complete security review, CSP, dependency policy, deployment configuration, and backup strategy.
-9. Consider Capacitor or a native SwiftUI/ARKit client if App Store distribution and persistent AR tracking become requirements.
-
-## Development and contribution
-
-The current project is a small static PWA and can be modified with any editor. Keep the offline-first and privacy-first design goals intact. Update `IMPLEMENTATION_STATUS.md` whenever implementation scope or limitations change.
-
-Before proposing a production release, verify:
-- HTTPS deployment and service-worker behavior
-- iOS/iPadOS and Android installation
-- Camera permission and camera shutdown behavior
-- Canvas touch / stylus / mouse behavior
-- Offline first-load and subsequent offline reload
-- Local progress persistence, export, and deletion
-- Child privacy, consent, and security requirements
+5. Evaluate on-device semantic drawing assessment or an explicitly consent-based backend.
+6. Add parent/teacher access controls, profile isolation, and data export/deletion.
+7. Complete accessibility, iOS/iPadOS/Android device testing, security review, CSP, and deployment hardening.
+8. Consider Capacitor or native SwiftUI for App Store distribution.
 
 ## License
 
-No license has been added yet. Unless a license is added to this repository, reuse and redistribution are not granted by default.
+No license has been added. Reuse and redistribution are not granted by default.
