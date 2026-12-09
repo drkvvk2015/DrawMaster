@@ -106,7 +106,7 @@
  }
  function init(){
   if(!$("#projectControls")||$("#layerPanel"))return;
-  redraw=redrawComposite;makePanel();initialDocument();
+  redraw=redrawComposite;makePanel();initialDocument();\n  const loadLegacyDrawing=loadDrawing;loadDrawing=function(){loadLegacyDrawing();initialDocument();renderLayers()};
   const save=$("#saveProject"),open=$("#openProject");
   if(save){const replacement=save.cloneNode(true);save.replaceWith(replacement);replacement.addEventListener("click",saveProject)}
   if(open){const replacement=open.cloneNode(true);open.replaceWith(replacement);replacement.addEventListener("click",openProject)}
