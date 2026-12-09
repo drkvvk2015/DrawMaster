@@ -15,7 +15,7 @@
 - Camera Studio with browser camera access and adjustable reference opacity.
 - Manual four-corner paper selection with a simple 2D bounding-box overlay approximation.
 - Local Teacher Mode: create assignments, review a local summary, and export progress as JSON.
-- Installable PWA with web app manifest, service-worker caching, and offline fallback.
+- Installable PWA with web app manifest, iPad Home Screen icon, service-worker caching, and offline fallback.
 - No sign-in, remote image upload, or external font dependency in the current prototype.
 
 ## Platforms
@@ -49,7 +49,7 @@ npx serve .
 
 ```text
 DrawMaster/
-├── assets/icon.svg
+├── assets/icon.svg\n├── assets/icon-180.png
 ├── index.html
 ├── styles.css
 ├── app.js
@@ -97,7 +97,7 @@ This is a six-lesson starter catalogue, not a complete 100+ lesson curriculum.
 - No semantic drawing verification or AI scoring.
 - Teacher Mode is local-only; no login, remote classroom sync, or role-based access.
 - Offline caching starts after the app shell is first loaded online.
-- Real-device QA, accessibility review, security review, and production deployment validation are outstanding.
+- Real-device QA on supported iPadOS versions and production deployment validation are outstanding. Basic keyboard focus and reduced-motion support are included, but a full accessibility audit remains outstanding.
 
 ## Roadmap
 
