@@ -141,3 +141,6 @@ teacher=function(){originalTeacher();renderProfile();renderRatings();$("#teacher
 const originalExport=$("#export").onclick;
 $("#export").onclick=()=>download("drawmaster-"+(activeStudent?.username||"learner")+"-progress.json",JSON.stringify({profile:activeStudent,assignments:state.assignments,completedLessons:state.done,ratings:activeStudent?.ratings||[]},null,2),"application/json");
 initProfiles();home();
+
+const persistProfileState=save;
+save=function(){syncStudentFromState();return persistProfileState()};
