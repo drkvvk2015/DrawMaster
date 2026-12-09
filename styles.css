@@ -11,8 +11,8 @@ aside h3{margin:0 0 6px}
 aside canvas{height:auto;aspect-ratio:900/650;max-height:72vh}
 @media(max-width:760px){
   .lesson-grid{grid-template-columns:minmax(0,1fr)}
-  .lesson-grid>aside{order:1}
-  .lesson-grid>div{order:2}
+  .lesson-grid>aside{order:2}
+  .lesson-grid>div{order:1}
   aside canvas{max-height:none}
   .reference svg{height:170px;max-height:none}
 }
@@ -45,8 +45,8 @@ aside canvas{display:block;width:100%;height:auto;aspect-ratio:4/3;max-height:68
 #lesson.canvas-focus .canvas-actions{position:sticky;bottom:0;background:#fff;padding:8px 0;z-index:2}
 @media(max-width:900px){
  .lesson-grid{grid-template-columns:minmax(0,1fr)}
- .lesson-grid>aside{order:1}
- .lesson-grid>div{order:2}
+ .lesson-grid>aside{order:2}
+ .lesson-grid>div{order:1}
  aside canvas{max-height:62svh;min-height:260px}
  .reference{margin-top:14px}
  .reference svg{height:170px}
@@ -80,8 +80,8 @@ aside canvas{display:block;width:100%;height:auto;aspect-ratio:4/3;max-height:68
 /* Automatic portrait/landscape adaptation for iPad Safari */
 @media(orientation:portrait){
  .lesson-grid{grid-template-columns:minmax(0,1fr)}
- .lesson-grid>aside{order:1}
- .lesson-grid>div{order:2}
+ .lesson-grid>aside{order:2}
+ .lesson-grid>div{order:1}
  aside canvas{max-height:58svh;min-height:280px}
 }
 @media(orientation:landscape) and (min-width:700px){
@@ -120,3 +120,13 @@ aside canvas{display:block;width:100%;height:auto;aspect-ratio:4/3;max-height:68
 .file-button input{max-width:180px}
 #teacher hr{border:0;border-top:1px solid #e5eaf2;margin:22px 0}
 @media(max-width:600px){.feature-panel{padding:13px}.gallery-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* iPad portrait: reference guide first, practice canvas below. */
+@media (orientation:portrait) and (min-width:700px){
+ .lesson-grid{display:flex;flex-direction:column;gap:14px}
+ .lesson-grid>div{order:1;width:100%}
+ .lesson-grid>aside{order:2;width:100%}
+ .reference[open] #guide{max-height:34svh;overflow:auto}
+ .reference svg{height:clamp(180px,30svh,300px);max-height:none}
+ aside canvas{min-height:320px;max-height:54svh}
+}
