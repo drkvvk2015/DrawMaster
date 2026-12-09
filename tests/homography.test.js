@@ -24,3 +24,8 @@ test("rejects degenerate quadrilaterals",()=>{
 test("rejects invalid input",()=>{
  assert.throws(()=>H.computeHomography(0,100,[]),/four finite corner points/);
 });
+
+test("rejects crossed paper corners",()=>{
+ const crossed=[{x:0,y:0},{x:100,y:100},{x:100,y:0},{x:0,y:100}];
+ assert.throws(()=>H.computeHomography(100,100,crossed),/convex quadrilateral/);
+});
