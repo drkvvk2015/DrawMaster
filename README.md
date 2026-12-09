@@ -8,6 +8,8 @@ DrawMaster Studio turns a modern browser into a guided creative learning space. 
 
 ## Product principles
 
+The implementation plan for the complete offline-first Studio is maintained in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) and [`docs/IMPLEMENTATION_ROADMAP.md`](docs/IMPLEMENTATION_ROADMAP.md).
+
 - **Practice-first:** short, guided drawing steps with an interactive canvas.
 - **Local-first:** learner profiles, progress and drawings are stored in the browser by default.
 - **Offline-capable:** a service worker caches the application shell for repeat visits and offline use after a successful first load.
