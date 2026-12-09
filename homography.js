@@ -18,6 +18,8 @@
  }
  function computeHomography(width,height,quad){
   if(!(width>0&&height>0)||!Array.isArray(quad)||quad.length!==4||quad.some(p=>!Number.isFinite(p.x)||!Number.isFinite(p.y)))throw new TypeError("Provide an image size and four finite corner points.");
+  const turns=quad.map((p,i)=>{const q=quad[(i+1)%4],r=quad[(i+2)%4];return(q.x-p.x)*(r.y-q.y)-(q.y-p.y)*(r.x-q.x)});
+  if(turns.some(v=>Math.abs(v)<EPS)||!(turns.every(v=>v>0)||turns.every(v=>v<0)))throw new Error("Corners must form a non-degenerate convex quadrilateral in clockwise order.");
   const src=[[0,0],[width,0],[width,height],[0,height]],A=[],b=[];
   src.forEach(([x,y],i)=>{const {x:u,y:v}=quad[i];A.push([x,y,1,0,0,0,-u*x,-u*y]);b.push(u);A.push([0,0,0,x,y,1,-v*x,-v*y]);b.push(v)});
   const h=solveLinear(A,b);return [...h,1];
