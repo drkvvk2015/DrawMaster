@@ -1,6 +1,23 @@
 const test=require("node:test");const assert=require("node:assert/strict");const fs=require("node:fs");
-test("layer manager is loaded after the drawing application and precached",()=>{const html=fs.readFileSync("index.html","utf8"),sw=fs.readFileSync("sw.js","utf8");assert.ok(html.indexOf('src="app.js"')<html.indexOf('src="studio-layers.js"'));assert.match(sw,/"\.\/studio-layers\.js"/);assert.match(sw,/drawmaster-studio-v16/)});
+test("layer manager is loaded after the drawing application and precached",()=>{const html=fs.readFileSync("index.html","utf8"),sw=fs.readFileSync("sw.js","utf8");assert.ok(html.indexOf('src="app.js"')<html.indexOf('src="studio-layers.js"'));assert.match(sw,/"\.\/studio-layers\.js"/);assert.match(sw,/drawmaster-studio-v17/)});
 test("layer manager exposes real layer operations and bounded history",()=>{const js=fs.readFileSync("studio-layers.js","utf8");for(const token of ["MAX_HISTORY=60","layer.opacity","layer.visible","function move","function redrawComposite","function documentData","DrawMasterLayers"])assert.ok(js.includes(token),token)});
 test("layer manager script parses",()=>{const {spawnSync}=require("node:child_process");const result=spawnSync(process.execPath,["--check","studio-layers.js"],{encoding:"utf8"});assert.equal(result.status,0,result.stderr)});
 
 test("brush engine supports named presets, smoothing, and pressure metadata",()=>{const app=fs.readFileSync("app.js","utf8"),layers=fs.readFileSync("studio-layers.js","utf8");for(const value of ["pencil","ink","marker","soft","quadraticCurveTo","smoothing","pressureEnabled"])assert.ok((app+layers).includes(value),value)});
+
+test("selection transform engine supports region selection and geometric transforms",()=>{
+ const engine=require("../studio-transform.js");
+ const strokes=[{size:4,points:[{x:10,y:10},{x:20,y:20}]},{size:4,points:[{x:200,y:200},{x:210,y:210}]}];
+ const selected=engine.selectStrokes(strokes,{x1:0,y1:0,x2:40,y2:40});
+ assert.deepEqual(selected,[0]);
+ const moved=engine.transformStrokes(strokes,selected,{dx:5,dy:7,rotation:0,scale:2});
+ assert.deepEqual(moved[0].points.map(p=>[p.x,p.y]),[[0,0],[20,20]]);
+ assert.deepEqual(moved[1],strokes[1]);
+});
+test("selection transform script parses and is loaded after layer manager",()=>{
+ const html=fs.readFileSync("index.html","utf8"),sw=fs.readFileSync("sw.js","utf8"),js=fs.readFileSync("studio-transform.js","utf8");
+ assert.ok(html.indexOf('src="studio-layers.js"')<html.indexOf('src="studio-transform.js"'));
+ assert.match(sw,/\.\/studio-transform\.js/);assert.match(sw,/drawmaster-studio-v17/);
+ assert.ok(js.includes("pointerdown")&&js.includes("quadratic"));
+ const {spawnSync}=require("node:child_process");const result=spawnSync(process.execPath,["--check","studio-transform.js"],{encoding:"utf8"});assert.equal(result.status,0,result.stderr);
+});
