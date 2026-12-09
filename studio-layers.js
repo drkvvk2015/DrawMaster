@@ -52,7 +52,8 @@
     ctx.globalCompositeOperation=stroke.tool==="eraser"?"destination-out":(layer.blendMode||"source-over");
     ctx.strokeStyle=stroke.color;ctx.fillStyle=stroke.color;ctx.lineCap="round";ctx.lineJoin="round";
     if(pts.length===1){const p=pts[0],w=stroke.tool==="eraser"?stroke.size*2:(p.width||stroke.size);ctx.beginPath();ctx.arc(p.x,p.y,Math.max(.5,w/2),0,Math.PI*2);ctx.fill();continue}
-    for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i];ctx.beginPath();ctx.lineWidth=stroke.tool==="eraser"?stroke.size*2:((a.width||stroke.size)+(b.width||stroke.size))/2;ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke()}
+    const smoothing=Math.max(0,Math.min(1,Number(stroke.smoothing)||0));ctx.globalAlpha=stroke.opacity??1;if(stroke.brush==="soft"){ctx.shadowColor=stroke.color;ctx.shadowBlur=Math.max(1,stroke.size*.8)}
+    for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],width=stroke.tool==="eraser"?stroke.size*2:((a.width||stroke.size)+(b.width||stroke.size))/2;ctx.beginPath();ctx.lineWidth=stroke.brush==="marker"?width*1.8:width;ctx.globalAlpha=(stroke.opacity??1)*(stroke.brush==="marker"?.32:1);ctx.moveTo(a.x,a.y);if(smoothing>0&&i<pts.length-1){const n=pts[i+1];ctx.quadraticCurveTo(b.x,b.y,b.x*smoothing+a.x*(1-smoothing),b.y*smoothing+a.y*(1-smoothing))}else ctx.lineTo(b.x,b.y);ctx.stroke()}ctx.shadowBlur=0;ctx.globalAlpha=1;
    }
    ctx.restore();
   }
@@ -61,6 +62,16 @@
  function initialDocument(){layers=[{id:"layer-1",name:"Sketch",visible:true,opacity:1,blendMode:"source-over",strokes:clone(strokes||[])}];activeLayerId=layers[0].id;strokes=layers[0].strokes;history=[];historyIndex=-1;record();redrawComposite()}
  function makePanel(){
   const panel=document.createElement("section");panel.className="dm-layer-panel";panel.id="layerPanel";
+  const brushWrap=document.createElement("div");brushWrap.className="dm-brush-controls";
+  const brushLabel=document.createElement("label");brushLabel.textContent="Brush preset";brushLabel.htmlFor="dmBrushPreset";
+  const brush=document.createElement("select");brush.id="dmBrushPreset";
+  [["pencil","Pencil",.45,1],["ink","Ink",.18,1],["marker","Marker",.2,.32],["soft","Soft brush",.55,.8]].forEach(([name,label])=>{const option=document.createElement("option");option.value=name;option.textContent=label;brush.append(option)});
+  brush.value="ink";window.DrawMasterBrushPreset={name:"ink",smoothing:.18,opacity:1};
+  brush.onchange=()=>{const preset={pencil:{smoothing:.45,opacity:1},ink:{smoothing:.18,opacity:1},marker:{smoothing:.2,opacity:.32},soft:{smoothing:.55,opacity:.8}}[brush.value];window.DrawMasterBrushPreset={name:brush.value,...preset};smooth.value=String(preset.smoothing)};
+  const smoothLabel=document.createElement("label");smoothLabel.htmlFor="dmSmoothing";smoothLabel.textContent="Stroke smoothing";
+  const smooth=document.createElement("input");smooth.type="range";smooth.id="dmSmoothing";smooth.min="0";smooth.max=".85";smooth.step=".05";smooth.value=".18";
+  smooth.oninput=()=>{window.DrawMasterBrushPreset.smoothing=Number(smooth.value)};
+  brushWrap.append(brushLabel,brush,smoothLabel,smooth);panel.append(brushWrap);
   const heading=document.createElement("h4");heading.textContent="Layers";
   const list=document.createElement("div");list.id="layerList";list.className="dm-layer-list";
   const add=document.createElement("button");add.type="button";add.textContent="+ Add layer";add.onclick=()=>{if(layers.length>=64){status("Maximum of 64 layers reached.");return}const layer={id:freshId(),name:"Layer "+(layers.length+1),visible:true,opacity:1,blendMode:"source-over",strokes:[]};layers.push(layer);activeLayerId=layer.id;strokes=layer.strokes;record();renderLayers();redraw()};
