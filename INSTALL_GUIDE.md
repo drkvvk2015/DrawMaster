@@ -82,7 +82,7 @@ Use **Safari** for installation.
 8. Tap **Add**.
 9. Return to the iPad Home Screen and tap the new DrawMaster icon.
 
-The installed PWA opens in its own app-style window. It is still a website/PWA, not a native App Store application.
+The installed PWA opens in its own app-style window. It is still a website/PWA, not a native App Store application. The page includes iOS Home Screen metadata and uses the repository's SVG icon; confirm the displayed icon on the target iPad after adding it.
 
 ## 6. First launch and offline use
 
@@ -138,7 +138,7 @@ The current check confirms drawing activity only; it is not AI-based or semantic
 4. Close and reopen DrawMaster, then reload the page if necessary.
 5. If an older cached version continues to appear, open the site in Safari while online and reload. If needed, remove the Home Screen web app and add it again after confirming the latest website is available.
 
-The service worker cache is versioned in `sw.js`. When changing cached assets or cache behaviour, update the cache name and test both upgrade and offline flows on a real iPad.
+The service worker cache is versioned in `sw.js`. Page navigation checks the network first and falls back to the cached app when offline; static assets use the cache when available. When changing cached assets or cache behaviour, update the cache name and test both upgrade and offline flows on a real iPad.
 
 ## 10. Troubleshooting
 
