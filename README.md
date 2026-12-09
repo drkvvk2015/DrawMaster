@@ -49,7 +49,7 @@ npx serve .
 
 ```text
 DrawMaster/
-├── assets/icon.svg\n├── assets/icon-180.png
+├── assets/icon.svg
 ├── index.html
 ├── styles.css
 ├── app.js
