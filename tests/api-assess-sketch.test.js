@@ -74,3 +74,12 @@ test("assessment endpoint applies its per-instance request throttle", async () =
     if (previous !== undefined) process.env.GEMINI_API_KEY = previous;
   }
 });
+
+test("iPad portrait lessons keep the reference guide above the practice canvas", () => {
+  const html = fs.readFileSync("index.html", "utf8");
+  const css = fs.readFileSync("styles.css", "utf8");
+  assert.match(html, /id="referencePanel" open/);
+  assert.match(css, /@media \(orientation:portrait\) and \(min-width:700px\)/);
+  assert.match(css, /\.lesson-grid>div\{order:1;width:100%\}/);
+  assert.match(css, /\.lesson-grid>aside\{order:2;width:100%\}/);
+});
