@@ -89,6 +89,10 @@ test("Studio perspective engine loads before the application and is precached", 
   const sw = fs.readFileSync("sw.js", "utf8");
   assert.ok(html.indexOf('src="homography.js"') < html.indexOf('src="app.js"'));
   assert.match(html, /href="studio.css"/);
+  assert.match(html, /href="project-studio.css"/);
+  assert.ok(html.indexOf('src="project-model.js"') < html.indexOf('src="app.js"'));
+  assert.ok(html.indexOf('src="project-store.js"') < html.indexOf('src="app.js"'));
+  assert.match(html, /src="project-studio.js"/);
   assert.match(sw, /drawmaster-studio-v14/);
   assert.match(sw, /"\.\/homography\.js"/);
   assert.match(sw, /"\.\/studio\.css"/);\n  assert.match(sw, /"\.\/project-model\.js"/);\n  assert.match(sw, /"\.\/project-store\.js"/);\n  assert.match(sw, /"\.\/project-studio\.js"/);
