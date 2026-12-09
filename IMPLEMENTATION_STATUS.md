@@ -40,3 +40,15 @@
 8. Complete accessibility, security, CSP, deployment, and backup reviews.
 
 **Release classification:** Starter prototype / MVP. Not production-certified.
+
+
+## Maintenance fixes applied (December 2026)
+
+- Camera photo export now creates a genuine PNG Blob rather than saving a text data URL with a `.png` extension.
+- Camera streams are stopped when leaving Camera Studio and on page hide/unload.
+- Local progress and drawing writes handle storage quota/security errors without crashing the app.
+- iOS Home Screen metadata and mobile viewport accessibility improvements are included.
+- Service worker cache is versioned; navigation is network-first with an offline fallback, and only same-origin GET requests are cached.
+- Keyboard focus indicators and reduced-motion preferences are supported.
+
+These changes still require hands-on iPad Safari testing. GitHub-hosted runner allocation is controlled by GitHub and cannot be repaired solely by changing repository source.
