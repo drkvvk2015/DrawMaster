@@ -146,6 +146,9 @@ Deploy the static application directory to an HTTPS host such as Vercel, Netlify
 
 ## Architecture
 
+The complete target module boundaries, local data model, offline runtime, privacy boundaries and migration strategy are documented in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). The phased delivery sequence, work packages, regression gates and release criteria are in [docs/IMPLEMENTATION_ROADMAP.md](docs/IMPLEMENTATION_ROADMAP.md).
+
+
 ```text
 DrawMaster/
 ├── index.html
