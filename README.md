@@ -61,6 +61,16 @@ Lessons contain step names, written instructions and SVG-based reference guides.
 
 Pressure and tilt behaviour depends on the stylus, OS, browser and device. A stored tilt value is telemetry only; tilt-driven brush orientation, brush libraries, vector paths, palm rejection guarantees and a native low-latency engine are not claimed. Legacy strokes without pressure metadata continue to render using their saved base size.
 
+### Editable projects — initial version implemented
+
+- Versioned drawing document schema (`drawmaster-document`, version 1) with dimensions, background, ordered layer metadata and editable stroke samples.
+- Local IndexedDB project repository, separated from the legacy lesson-drawing keys and gallery database.
+- Save and reopen editable projects from the lesson canvas; projects are scoped to the active browser-local learner profile.
+- Validation for project identity, document dimensions, layer count/IDs, blend modes, brush values, point coordinates and optional pressure/tilt metadata.
+- Project modules are included in the service-worker app-shell cache.
+
+**Current scope:** this first increment stores the existing drawing as one editable layer. Multi-layer editing, compositing UI, layer operations, transactional undo/redo and migration of legacy drawings into projects are not yet implemented. Browser-local IndexedDB is not encrypted; projects remain on this browser/device and do not sync.
+
 ### Camera Studio — four-point planar homography implemented
 
 The Camera Studio includes a JavaScript perspective engine in `homography.js`:
