@@ -83,12 +83,12 @@ function activateStudent(student){
  home();
 }
 function initProfiles(){
- if(!state.students.length){
+ if(!state.students.length&&(state.done.length||state.assignments.length)){
   const starter={id:"learner-default",username:"learner",displayName:"My profile",interests:["drawing"],done:[...state.done],assignments:[...state.assignments],ratings:[]};
   state.students.push(starter);state.activeStudent=starter.id;
  }
- activeStudent=state.students.find(s=>s.id===state.activeStudent)||state.students[0];
- state.done=[...(activeStudent.done||[])];state.assignments=[...(activeStudent.assignments||[])];
+ activeStudent=state.students.find(s=>s.id===state.activeStudent)||state.students[0]||null;
+ if(activeStudent){state.done=[...(activeStudent.done||[])];state.assignments=[...(activeStudent.assignments||[])];}
  renderProfile();
 }
 function renderProfile(){
@@ -141,6 +141,33 @@ teacher=function(){originalTeacher();renderProfile();renderRatings();$("#teacher
 const originalExport=$("#export").onclick;
 $("#export").onclick=()=>download("drawmaster-"+(activeStudent?.username||"learner")+"-progress.json",JSON.stringify({profile:activeStudent,assignments:state.assignments,completedLessons:state.done,ratings:activeStudent?.ratings||[]},null,2),"application/json");
 initProfiles();home();
+function showWelcome(){
+ const select=$("#welcomeProfileSelect");
+ if(select){
+  select.innerHTML=state.students.length?state.students.map(s=>'<option value="'+safe(s.id)+'">'+safe(s.displayName)+' · @'+safe(s.username)+'</option>').join(""):'<option value="">No saved learner yet — create a profile below</option>';
+  select.disabled=!state.students.length;
+ }
+ $("#welcomeEnter").disabled=!state.students.length;
+ view("welcome");
+}
+$("#welcomeEnter")?.addEventListener("click",()=>{
+ const id=$("#welcomeProfileSelect").value;
+ const student=state.students.find(s=>s.id===id);
+ if(!student){$("#welcomeMessage").textContent="No saved profile found. Create a new learner profile below.";return;}
+ activateStudent(student);renderProfile();home();view("home");
+});
+$("#welcomeRegister")?.addEventListener("click",()=>{
+ const name=$("#welcomeDisplayName").value.trim();
+ const username=$("#welcomeUsername").value.trim();
+ if(!name||username.replace(/[^a-z0-9_-]/gi,"").length<3){$("#welcomeMessage").textContent="Enter a display name and a username with at least 3 letters or numbers.";return;}
+ $("#newDisplayName").value=name;$("#newUsername").value=username;$("#newInterests").value=$("#welcomeInterests").value;
+ $("#createProfile").click();
+ if(activeStudent&&activeStudent.displayName===name){
+  $("#welcomeMessage").textContent="Welcome, "+activeStudent.displayName+"! Your drawing space is ready.";
+  home();view("home");
+ }else{$("#welcomeMessage").textContent=$("#profileMessage").textContent;}
+});
+showWelcome();
 
 const persistProfileState=save;
 save=function(){syncStudentFromState();return persistProfileState()};
