@@ -135,7 +135,7 @@
   // Wrap clear/undo so history follows the original toolbar actions.
   $("#clear")?.addEventListener("click",()=>{if(active()){active().strokes=strokes;record();renderLayers()}});
   $("#undo")?.addEventListener("click",()=>{if(active()){active().strokes=strokes;record();renderLayers()}});
-  window.DrawMasterLayers={getDocument:documentData,record,restore};
+  function loadDocument(input){const doc=window.DrawMasterDocumentModel.createDocument(input);layers=clone(doc.layers);activeLayerId=doc.activeLayerId;strokes=active().strokes;history=[];historyIndex=-1;record();redrawComposite();renderLayers();if(typeof saveDrawing==="function")saveDrawing();}\n  window.DrawMasterLayers={getDocument:documentData,record,restore,loadDocument};
  }
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,{once:true});else init();
 })();
