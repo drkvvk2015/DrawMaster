@@ -19,7 +19,8 @@
  async function exportSelected(){
   const id=$("#projectList")?.value;if(!id){notify("Choose a saved project to export.");return}
   try{const project=await DrawMasterProjectStore.get(id);if(!project||project.profileId!==profile())throw new Error("Project does not belong to the active learner.");
-   const reference=window.DrawMasterReferenceImages?await window.DrawMasterReferenceImages.exportData(id):null;\n   const payload={format:"drawmaster-project-export",formatVersion:1,exportedAt:new Date().toISOString(),project,reference};
+   const reference=window.DrawMasterReferenceImages?await window.DrawMasterReferenceImages.exportData(id):null;
+   const payload={format:"drawmaster-project-export",formatVersion:1,exportedAt:new Date().toISOString(),project,reference};
    const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
    const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=(project.title||"drawmaster-project").replace(/[^a-z0-9_-]+/gi,"-").slice(0,60)+".drawmaster.json";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
    notify("Project exported. Keep this file somewhere safe as your backup.");
