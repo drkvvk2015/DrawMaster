@@ -102,7 +102,8 @@ test("Studio perspective engine loads before the application and is precached", 
   assert.match(sw, /"\.\/studio-layers\.js"/);
 });
 
-\ntest("learner academy includes baseline trial and five-lesson checkpoint logic", () => {
+
+test("learner academy includes baseline trial and five-lesson checkpoint logic", () => {
   const html = fs.readFileSync("index.html", "utf8");
   const academy = fs.readFileSync("learner-academy.js", "utf8");
   assert.match(html, /src="learner-academy.js"/);
