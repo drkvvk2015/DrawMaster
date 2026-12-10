@@ -19,7 +19,7 @@ function invoke(method, headers = {}, body = {}) {
 }
 
 test("all application JavaScript files parse", () => {
-  const files = ["app.js", "homography.js", "curriculum.js", "features.js", "experience.js", "vision-assessment.js", "studio-layers.js", "learner-academy.js", "sw.js", "api/assess-sketch.js"];
+  const files = ["app.js", "homography.js", "curriculum.js", "features.js", "experience.js", "vision-assessment.js", "studio-layers.js", "project-studio.js", "learner-academy.js", "sw.js", "api/assess-sketch.js"];
   for (const file of files) {
     const result = spawnSync(process.execPath, ["--check", file], { encoding: "utf8" });
     assert.equal(result.status, 0, file + ": " + result.stderr);
@@ -93,7 +93,7 @@ test("Studio perspective engine loads before the application and is precached", 
   assert.ok(html.indexOf('src="project-model.js"') < html.indexOf('src="app.js"'));
   assert.ok(html.indexOf('src="project-store.js"') < html.indexOf('src="app.js"'));
   assert.match(html, /src="project-studio.js"/);
-  assert.match(sw, /drawmaster-studio-v21/);
+  assert.match(sw, /drawmaster-studio-v22/);
   assert.match(sw, /"\.\/homography\.js"/);
   assert.match(sw, /"\.\/studio\.css"/);
   assert.match(sw, /"\.\/project-model\.js"/);
@@ -116,4 +116,13 @@ test("learner academy includes baseline trial and five-lesson checkpoint logic",
   assert.match(academy, /Line control/);
   assert.match(academy, /score>=90/);
   assert.match(academy, /saveProfile/);
+});
+
+\ntest("project portability and academy handoff are wired and bounded", () => {
+ const html=fs.readFileSync("index.html","utf8"),studio=fs.readFileSync("project-studio.js","utf8"),academy=fs.readFileSync("learner-academy.js","utf8"),sw=fs.readFileSync("sw.js","utf8");
+ assert.match(html,/src="project-studio.js"/);assert.match(html,/href="project-studio.css"/);
+ assert.match(studio,/MAX_FILE=10\*1024\*1024/);assert.match(studio,/drawmaster-project-export/);
+ assert.match(studio,/createDocument\(source\.document\)/);assert.match(studio,/saveAcademyDrawing/);
+ assert.match(academy,/sendToStudio/);assert.match(academy,/DrawMasterProjectStudio\.saveAcademyDrawing/);
+ assert.match(sw,/drawmaster-studio-v22/);
 });
