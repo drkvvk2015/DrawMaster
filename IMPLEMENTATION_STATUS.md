@@ -82,3 +82,13 @@ These changes still require hands-on iPad Safari testing. GitHub-hosted runner a
 - Bumped offline service-worker cache to v22 and added regression coverage for script wiring, import validation, full-layer restoration and Academy handoff.
 - Project files remain on-device; export creates a user-controlled backup file. No cloud upload or external image processing is involved.
 - Automated CI and physical iPad/Safari/Apple Pencil testing are pending on this branch.
+
+
+## P6 — local reference images (December 2026)
+
+- Added per-project reference-image import for PNG, JPEG and WebP, with decoded-image validation, 5 MB file-size ceiling and 12,000 × 12,000 pixel dimension ceiling.
+- Reference images are stored as Blob records in a separate browser-local IndexedDB database; no image is uploaded or sent to an external service.
+- Added fit-to-canvas display, opacity control, visibility toggle and removal.
+- Project JSON export embeds the selected project's reference image; import restores it into local reference storage.
+- Updated the offline app-shell cache to v23 and added regression checks for module wiring, local persistence and input limits.
+- Browser automation/visual rendering checks and physical iPad Safari/Apple Pencil QA remain required. Reference image display currently uses a non-interactive visual overlay; it is not yet a transformable/perspective-warped layer.
