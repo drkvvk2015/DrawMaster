@@ -31,7 +31,8 @@ function mount(){
  c.addEventListener("pointerdown",e=>{c.setPointerCapture(e.pointerId);current={color:$("#examColor").value,size:+$("#examSize").value,points:[xy(e)]};strokes.push(current);draw()});
  c.addEventListener("pointermove",e=>{if(!current)return;current.points.push(xy(e));draw()});
  ["pointerup","pointercancel","lostpointercapture"].forEach(n=>c.addEventListener(n,()=>current=null));
- $("#examUndo").onclick=()=>{strokes.pop();draw()};$("#examClear").onclick=()=>{strokes=[];draw()};\n $("#sendToStudio").onclick=async()=>{if(strokes.reduce((n,s)=>n+s.points.length,0)<2){$("#academyHandoffStatus").textContent="Draw something first, then transfer it to Studio.";return}const button=$("#sendToStudio");button.disabled=true;try{await window.DrawMasterProjectStudio.saveAcademyDrawing({title:mode==="trial"?"Trial drawing — Studio":"Five-lesson exam — Studio",width:c.width,height:c.height,strokes:JSON.parse(JSON.stringify(strokes))});}catch(e){$("#academyHandoffStatus").textContent="Transfer failed: "+e.message}finally{button.disabled=false}};
+ $("#examUndo").onclick=()=>{strokes.pop();draw()};$("#examClear").onclick=()=>{strokes=[];draw()};
+ $("#sendToStudio").onclick=async()=>{if(strokes.reduce((n,s)=>n+s.points.length,0)<2){$("#academyHandoffStatus").textContent="Draw something first, then transfer it to Studio.";return}const button=$("#sendToStudio");button.disabled=true;try{await window.DrawMasterProjectStudio.saveAcademyDrawing({title:mode==="trial"?"Trial drawing — Studio":"Five-lesson exam — Studio",width:c.width,height:c.height,strokes:JSON.parse(JSON.stringify(strokes))});}catch(e){$("#academyHandoffStatus").textContent="Transfer failed: "+e.message}finally{button.disabled=false}};
  $("#academyBack").onclick=()=>{document.querySelectorAll(".view").forEach(v=>v.hidden=v.id!=="home");render()};
  $("#submitAssessment").onclick=()=>{
   const p=ensure();if(!p)return;
