@@ -1,4 +1,4 @@
-const CACHE="drawmaster-studio-v24";
+const CACHE="drawmaster-studio-v25";
 const FILES=["./","./index.html","./styles.css","./app.js","./curriculum.js","./features.js","./experience.js","./experience.css","./vision-assessment.js","./vision-assessment.css","./welcome.css","./studio.css","./homography.js","./project-model.js","./project-store.js","./project-studio.js","./project-studio.css","./reference-image-studio.js","./reference-image-studio.css","./studio-layers.css","./studio-layers.js","./studio-transform.js","./studio-guides.js","./learner-academy.js","./learner-academy.css","./manifest.webmanifest","./offline.html","./assets/icon.svg"];
 self.addEventListener("install",event=>event.waitUntil((async()=>{const cache=await caches.open(CACHE);await cache.delete("./studio.css");await cache.addAll(FILES);await self.skipWaiting()})()));
 self.addEventListener("activate",event=>event.waitUntil((async()=>{const keys=await caches.keys();await Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)));await self.clients.claim()})()));
