@@ -92,3 +92,13 @@ These changes still require hands-on iPad Safari testing. GitHub-hosted runner a
 - Project JSON export embeds the selected project's reference image; import restores it into local reference storage.
 - Updated the offline app-shell cache to v23 and added regression checks for module wiring, local persistence and input limits.
 - Browser automation/visual rendering checks and physical iPad Safari/Apple Pencil QA remain required. Reference image display currently uses a non-interactive visual overlay; it is not yet a transformable/perspective-warped layer.
+
+
+## P7 — reference-image and backup hardening (December 2026)
+
+- IndexedDB reference-image operations now report success only after the transaction completes; aborted transactions surface an error instead of being mistaken for successful writes.
+- Added explicit media-type and encoded-size validation for embedded reference images and made visibility state independent of the browser's resolved empty-image URL.
+- Project import accepts up to 20 MB so a valid project export can include a reference image near the 5 MB source-image ceiling plus document JSON overhead.
+- Import writes the reference blob before creating the project record and removes the temporary blob if project creation fails, avoiding orphaned reference-image records.
+- Added regression checks for transaction completion/abort handling, import rollback wiring and JavaScript syntax validation; bumped the offline cache to v24.
+- This remains automated/source-level hardening. Browser integration tests, storage-quota simulation, visual overlay verification, and physical iPad Safari/Apple Pencil QA remain outstanding.
