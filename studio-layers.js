@@ -36,8 +36,9 @@
    const down=document.createElement("button");down.type="button";down.textContent="↓";down.disabled=index===layers.length-1;down.setAttribute("aria-label","Move "+layer.name+" down");down.onclick=()=>move(index,1);
    row.append(choose,visibility,up,down);list.append(row);
   });
-  const selected=active(),opacity=$("#layerOpacity"),label=$("#layerOpacityValue");
+  const selected=active(),opacity=$("#layerOpacity"),label=$("#layerOpacityValue"),blend=$("#layerBlendMode");
   if(opacity&&selected){opacity.value=String(selected.opacity);if(label)label.textContent=Math.round(selected.opacity*100)+"%";}
+  if(blend&&selected)blend.value=selected.blendMode||"source-over";
   updateHistoryButtons();
  }
  function move(index,delta){const next=index+delta;if(next<0||next>=layers.length)return;[layers[index],layers[next]]=[layers[next],layers[index]];redraw();renderLayers();record()}
@@ -80,12 +81,16 @@
   const opacityLabel=document.createElement("label");opacityLabel.htmlFor="layerOpacity";opacityLabel.textContent="Selected layer opacity";
   const opacity=document.createElement("input");opacity.id="layerOpacity";opacity.type="range";opacity.min="0";opacity.max="1";opacity.step=".05";opacity.value="1";opacity.oninput=()=>{const layer=active();if(!layer)return;layer.opacity=Number(opacity.value);$("#layerOpacityValue").textContent=Math.round(layer.opacity*100)+"%";redraw()};
   const value=document.createElement("span");value.id="layerOpacityValue";value.textContent="100%";
+  const blendLabel=document.createElement("label");blendLabel.htmlFor="layerBlendMode";blendLabel.textContent="Layer blend mode";
+  const blend=document.createElement("select");blend.id="layerBlendMode";
+  [["source-over","Normal"],["multiply","Multiply"],["screen","Screen"],["overlay","Overlay"],["darken","Darken"],["lighten","Lighten"]].forEach(([v,label])=>{const option=document.createElement("option");option.value=v;option.textContent=label;blend.append(option)});
+  blend.onchange=()=>{const layer=active();if(!layer)return;layer.blendMode=blend.value;redraw();record()};
   const controls=document.createElement("div");controls.className="dm-layer-actions";controls.append(add,rename,remove);
   const historyControls=document.createElement("div");historyControls.className="dm-layer-actions";
   const undo=document.createElement("button");undo.id="layerUndo";undo.type="button";undo.textContent="↶ Undo";undo.onclick=()=>{if(historyIndex>0)restore(history[--historyIndex])};
   const redo=document.createElement("button");redo.id="layerRedo";redo.type="button";redo.textContent="Redo ↷";redo.onclick=()=>{if(historyIndex<history.length-1)restore(history[++historyIndex])};
   historyControls.append(undo,redo);
-  panel.append(heading,list,controls,opacityLabel,opacity,value,historyControls);
+  panel.append(heading,list,controls,opacityLabel,opacity,value,blendLabel,blend,historyControls);
   $("#projectControls")?.after(panel);renderLayers();
  }
  function status(message){const node=$("#projectStatus");if(node)node.textContent=message}
