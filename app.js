@@ -54,7 +54,7 @@ canvas.addEventListener("pointermove",e=>{
 ["pointerup","pointercancel","lostpointercapture"].forEach(ev=>canvas.addEventListener(ev,()=>{if(active){active=null;saveDrawing()}}));
 $$("[data-tool]").forEach(b=>b.onclick=()=>{tool=b.dataset.tool;$$("[data-tool]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));const status=$("#pencilStatus");if(status)status.textContent=tool==="eraser"?"Eraser selected":"Pen selected"});$("#undo").onclick=()=>{strokes.pop();redraw();saveDrawing()};$("#clear").onclick=()=>{strokes=[];redraw();saveDrawing()};
 $("#check").onclick=()=>{const count=strokes.reduce((n,s)=>n+s.points.length,0);$("#feedback").textContent=count<4?"Add a few strokes first.":"Practice activity detected. Compare your drawing with the guide; this is not an AI accuracy score."};
-function finish(){if(!state.done.includes(current.id))state.done.push(current.id);save();view("home")}
+function finish(){if(!state.done.includes(current.id))state.done.push(current.id);save();if(window.DrawMasterAcademyBridge?.lessonCompleted)window.DrawMasterAcademyBridge.lessonCompleted(current.id);view("home")}
 $("#prev").onclick=()=>{step=Math.max(0,step-1);renderLesson()};$("#next").onclick=()=>step<current.steps.length-1?(step++,renderLesson()):finish();$("#continue").onclick=()=>open(lessons.find(l=>!state.done.includes(l.id))||lessons[0]);$$("[data-home]").forEach(b=>b.onclick=()=>view("home"));
 function teacher(){ $("#assignmentLesson").innerHTML=lessons.map(l=>`<option value="${l.id}">${l.title}</option>`).join("");$("#assignments").innerHTML=state.assignments.map(a=>`<p><b>${safe(a.learner)}</b> — ${safe(a.lesson)} · ${safe(a.due||"No due date")}</p>`).join("")||"No assignments yet";$("#teacherSummary").textContent=state.done.length+" lessons completed on this device."}
 function safe(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
@@ -211,3 +211,7 @@ save=function(){syncStudentFromState();return persistProfileState()};
 
 function updateOrientation(){document.documentElement.dataset.orientation=window.matchMedia("(orientation: landscape)").matches?"landscape":"portrait";}
 updateOrientation();window.addEventListener("orientationchange",updateOrientation);window.addEventListener("resize",updateOrientation);
+
+
+// Local learner academy bridge for trial draws and five-lesson examinations.
+window.DrawMasterAcademyBridge={getProfile:()=>activeStudent,getLessons:()=>lessons,getDoneCount:()=>state.done.length,saveProfile:()=>{syncStudentFromState();save();renderProfile();home()},lessonCompleted:id=>window.DrawMasterAcademy?.onLessonCompleted?.(id)};
