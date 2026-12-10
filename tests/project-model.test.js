@@ -34,3 +34,19 @@ test("rejects malformed project identity",()=>{
  assert.throws(()=>Model.createProject({id:"bad id",profileId:"learner-1",document:base}),/project ID/);
  assert.throws(()=>Model.createProject({id:"p1",profileId:"../bad",document:base}),/profile ID/);
 });
+
+test("preserves brush preset, smoothing, opacity and pressure capability in projects",()=>{
+ const stroke={tool:"pen",color:"#123456",size:8,brush:"marker",smoothing:.4,opacity:.3,pressureEnabled:true,points:[{x:4,y:5,pressure:.7,width:9}]};
+ const saved=Model.createDocument({...base,layers:[{id:"layer-1",strokes:[stroke]}]}).layers[0].strokes[0];
+ assert.equal(saved.brush,"marker");assert.equal(saved.smoothing,.4);assert.equal(saved.opacity,.3);assert.equal(saved.pressureEnabled,true);
+ assert.equal(saved.points[0].width,9);
+});
+test("defaults legacy strokes to safe brush settings",()=>{
+ const saved=Model.createDocument(base).layers[0].strokes[0];
+ assert.equal(saved.brush,"ink");assert.equal(saved.smoothing,.18);assert.equal(saved.opacity,1);assert.equal(saved.pressureEnabled,false);
+});
+test("rejects out-of-range brush opacity and smoothing",()=>{
+ const stroke={tool:"pen",color:"#123456",size:8,points:[]};
+ assert.throws(()=>Model.createDocument({...base,layers:[{id:"layer-1",strokes:[{...stroke,opacity:2}]}]}),/stroke opacity/);
+ assert.throws(()=>Model.createDocument({...base,layers:[{id:"layer-1",strokes:[{...stroke,smoothing:1}]}]}),/smoothing/);
+});
