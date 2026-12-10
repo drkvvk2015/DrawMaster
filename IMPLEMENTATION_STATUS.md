@@ -64,3 +64,12 @@ These changes still require hands-on iPad Safari testing. GitHub-hosted runner a
 - Provider data handling depends on the account tier and current terms. The Gemini API free tier may use content to improve Google products; do not use it for identifiable learner/child images. Obtain appropriate permission and use an approved data-protected configuration.
 - This first AI pass gives general visual critique only. It does not compare with the lesson reference, draw annotations on the uploaded image, or provide a validated score.
 - No live provider call or physical iPad test has been performed in this repository session. Deployment configuration and end-to-end verification remain pending.
+
+\n## P4 — learner profile, trial draw and skill examinations (December 2026)
+\n- Added a learner dashboard to each existing device-local profile, showing current skill tier, rank, best rubric score, assessment history and five-lesson checkpoint progress.
+- Added a baseline trial drawing canvas and a drawing examination unlocked after five newly completed lessons. Repeating a previously completed lesson does not advance the exam counter.
+- Assessment rubric: shape/proportion, line control, observation, detail/finish, and effort/completion. Each criterion is rated 0–4 and normalized to 0–100.
+- Skill tiers: Beginner (0–44), Emerging Artist (45–64), Developing Artist (65–79), Advanced Artist (80–89), Master Artist (90–100). Ranks: Starter, Bronze, Silver, Gold, Diamond.
+- Exam scores are transparent guided self-assessments; teacher review is encouraged. They are not objective AI grading or validated psychometric measures. No image is uploaded; profile, rubric scores and drawing activity remain browser-local.
+- Exam checkpoint resets after submission. A learner may take the trial draw at any time.
+- Automated CI and physical iPad/Safari/Apple Pencil QA remain to be verified for this branch.
