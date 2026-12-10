@@ -1,7 +1,7 @@
 /* DrawMaster project portability and Academy-to-Studio handoff.
    Project files are validated, size-limited JSON; all storage remains local. */
 (()=>{"use strict";
- const $=s=>document.querySelector(s),MAX_FILE=10*1024*1024;
+ const $=s=>document.querySelector(s),MAX_FILE=20*1024*1024;
  const makeId=()=> "project-"+(crypto?.randomUUID?crypto.randomUUID():Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,10));
  const profile=()=>typeof activeStudent!=="undefined"&&activeStudent?.id?activeStudent.id:"default";
  const notify=m=>{const n=$("#projectStatus")||$("#academyHandoffStatus");if(n)n.textContent=m};
@@ -27,15 +27,17 @@
   }catch(e){notify("Export failed: "+e.message)}
  }
  async function importFile(file){
-  if(!file)return;if(file.size>MAX_FILE){notify("Import rejected: file exceeds the 10 MB safety limit.");return}
+  if(!file)return;if(file.size>MAX_FILE){notify("Import rejected: file exceeds the 20 MB safety limit.");return}
+  let pendingReferenceId=null;
   try{
    const raw=JSON.parse(await file.text());
    if(!raw||raw.format!=="drawmaster-project-export"||raw.formatVersion!==1||!raw.project)throw new Error("Unsupported DrawMaster project export format.");
    const source=raw.project;
    const normalized=DrawMasterDocumentModel.createProject({id:makeId(),profileId:profile(),title:source.title,lessonId:source.lessonId,createdAt:Date.now(),updatedAt:Date.now(),document:source.document});
-   await DrawMasterProjectStore.save(normalized);if(raw.reference&&window.DrawMasterReferenceImages)await window.DrawMasterReferenceImages.importData(raw.reference,normalized.id);await refresh();$("#projectList").value=normalized.id;$("#projectTitle").value=normalized.title;
+   if(raw.reference&&window.DrawMasterReferenceImages){pendingReferenceId=normalized.id;await window.DrawMasterReferenceImages.importData(raw.reference,normalized.id)}
+   await DrawMasterProjectStore.save(normalized);pendingReferenceId=null;await refresh();$("#projectList").value=normalized.id;$("#projectTitle").value=normalized.title;
    notify("Project imported and validated for this learner. Select Open to continue editing.");
-  }catch(e){notify("Import failed; no project was changed. "+e.message)}
+  }catch(e){if(pendingReferenceId&&window.DrawMasterReferenceImages?.deleteData){try{await window.DrawMasterReferenceImages.deleteData(pendingReferenceId)}catch(cleanupError){notify("Import failed and temporary image cleanup needs attention: "+cleanupError.message);return}}notify("Import failed; no project was changed. "+e.message)}
  }
  async function saveAcademyDrawing(input){
   try{
