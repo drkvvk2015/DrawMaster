@@ -50,3 +50,6 @@ input[type=range]{accent-color:#8ceadd}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
 .camera canvas{touch-action:none}
+
+/* iPad/iPhone drawing surface: prevent browser pan/zoom gestures from cancelling pointer strokes. */
+#canvas{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
