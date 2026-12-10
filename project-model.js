@@ -19,7 +19,11 @@
    if(point.tiltY!==undefined)p.tiltY=finite(point.tiltY,"tilt y",-90,90);
    return p;
   });
-  return {tool,color,size,points};
+  const brush=["pencil","ink","marker","soft"].includes(stroke.brush)?stroke.brush:"ink";
+  const smoothing=stroke.smoothing===undefined?0.18:finite(stroke.smoothing,"smoothing",0,0.85);
+  const opacity=stroke.opacity===undefined?1:finite(stroke.opacity,"stroke opacity",0,1);
+  const pressureEnabled=stroke.pressureEnabled===true;
+  return {tool,color,size,brush,smoothing,opacity,pressureEnabled,points};
  }
  function createDocument(input){
   if(!input||typeof input!=="object")fail("Document is required");
