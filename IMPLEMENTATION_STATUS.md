@@ -73,3 +73,12 @@ These changes still require hands-on iPad Safari testing. GitHub-hosted runner a
 - Exam scores are transparent guided self-assessments; teacher review is encouraged. They are not objective AI grading or validated psychometric measures. No image is uploaded; profile, rubric scores and drawing activity remain browser-local.
 - Exam checkpoint resets after submission. A learner may take the trial draw at any time.
 - Automated CI and physical iPad/Safari/Apple Pencil QA remain to be verified for this branch.
+
+\n## P5 — project portability and Academy-to-Studio handoff (December 2026)
+\n- Added versioned `drawmaster-project-export` JSON downloads for a selected editable project, preserving all normalized document layers, visibility, opacity, blend modes, brush metadata and strokes.
+- Added project import with a 10 MB file-size ceiling, JSON/format-version checks, document-model validation, fresh local project identity and reassignment to the active local learner. Invalid files do not alter existing projects.
+- Added Academy-to-Studio transfer from trial/exam canvas: converts the drawn stroke paths to a normalized editable Studio layer, saves a new local project, then opens it in the lesson Studio.
+- Added a layer-manager document loading API so imported and transferred projects restore the full layer stack instead of flattening it.
+- Bumped offline service-worker cache to v22 and added regression coverage for script wiring, import validation, full-layer restoration and Academy handoff.
+- Project files remain on-device; export creates a user-controlled backup file. No cloud upload or external image processing is involved.
+- Automated CI and physical iPad/Safari/Apple Pencil testing are pending on this branch.
