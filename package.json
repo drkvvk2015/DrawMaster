@@ -1,0 +1,20 @@
+{
+  "name": "drawmaster",
+  "version": "1.0.0",
+  "description": "DrawMaster — learn drawing step by step, offline.",
+  "type": "module",
+  "scripts": {
+    "build": "echo 'No build step required for vanilla JS'",
+    "lint": "echo 'Linting skipped - no linter configured'"
+  },
+  "dependencies": {
+    "@vercel/speed-insights": "^1.0.0"
+  },
+  "keywords": [
+    "drawing",
+    "education",
+    "offline"
+  ],
+  "author": "",
+  "license": "ISC"
+}

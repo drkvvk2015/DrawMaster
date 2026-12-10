@@ -1,3 +1,7 @@
+import { injectSpeedInsights } from '@vercel/speed-insights';
+
+injectSpeedInsights();
+
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const lessons=[
 {id:"cat",level:3,track:"cartoon",title:"Friendly cat",desc:"Build a character from simple shapes.",steps:[["Head","Draw a large light circle.","<circle cx='180' cy='135' r='82'/>"],["Ears","Add two triangle-shaped ears.","<path d='M115 82 L105 25 L153 63 M205 63 L253 25 L245 82'/>"],["Face","Add eyes, nose and a gentle mouth.","<circle cx='150' cy='135' r='5'/><circle cx='210' cy='135' r='5'/><path d='M176 151 L184 151 L180 158Z M180 158 Q165 174 153 161 M180 158 Q195 174 207 161'/>"],["Whiskers","Add whiskers and a simple body.","<path d='M102 158 L45 145 M104 172 L45 180 M256 158 L315 145 M254 172 L315 180 M115 220 Q180 300 245 220'/>"]]},
