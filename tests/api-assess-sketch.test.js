@@ -122,7 +122,7 @@ test("learner academy includes baseline trial and five-lesson checkpoint logic",
  const html=fs.readFileSync("index.html","utf8"),studio=fs.readFileSync("project-studio.js","utf8"),academy=fs.readFileSync("learner-academy.js","utf8"),sw=fs.readFileSync("sw.js","utf8");
  assert.match(html,/src="project-studio.js"/);assert.match(html,/href="project-studio.css"/);
  assert.match(studio,/MAX_FILE=10\*1024\*1024/);assert.match(studio,/drawmaster-project-export/);
- assert.match(studio,/createDocument\(source\.document\)/);assert.match(studio,/saveAcademyDrawing/);
+ assert.match(studio,/DrawMasterDocumentModel\.createProject/);assert.match(studio,/saveAcademyDrawing/);
  assert.match(academy,/sendToStudio/);assert.match(academy,/DrawMasterProjectStudio\.saveAcademyDrawing/);
  assert.match(sw,/drawmaster-studio-v22/);
 });
