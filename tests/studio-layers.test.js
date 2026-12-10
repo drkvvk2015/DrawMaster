@@ -1,5 +1,5 @@
 const test=require("node:test");const assert=require("node:assert/strict");const fs=require("node:fs");
-test("layer manager is loaded after the drawing application and precached",()=>{const html=fs.readFileSync("index.html","utf8"),sw=fs.readFileSync("sw.js","utf8");assert.ok(html.indexOf('src="app.js"')<html.indexOf('src="studio-layers.js"'));assert.match(sw,/"\.\/studio-layers\.js"/);assert.match(sw,/drawmaster-studio-v24/)});
+test("layer manager is loaded after the drawing application and precached",()=>{const html=fs.readFileSync("index.html","utf8"),sw=fs.readFileSync("sw.js","utf8");assert.ok(html.indexOf('src="app.js"')<html.indexOf('src="studio-layers.js"'));assert.match(sw,/"\.\/studio-layers\.js"/);assert.match(sw,/drawmaster-studio-v25/)});
 test("layer manager exposes real layer operations and bounded history",()=>{const js=fs.readFileSync("studio-layers.js","utf8");for(const token of ["MAX_HISTORY=60","layer.opacity","layer.visible","function move","function redrawComposite","function documentData","DrawMasterLayers"])assert.ok(js.includes(token),token)});
 test("layer manager script parses",()=>{const {spawnSync}=require("node:child_process");const result=spawnSync(process.execPath,["--check","studio-layers.js"],{encoding:"utf8"});assert.equal(result.status,0,result.stderr)});
 
@@ -17,7 +17,7 @@ test("selection transform engine supports region selection and geometric transfo
 test("selection transform script parses and is loaded after layer manager",()=>{
  const html=fs.readFileSync("index.html","utf8"),sw=fs.readFileSync("sw.js","utf8"),js=fs.readFileSync("studio-transform.js","utf8");
  assert.ok(html.indexOf('src="studio-layers.js"')<html.indexOf('src="studio-transform.js"'));
- assert.match(sw,/\.\/studio-transform\.js/);assert.match(sw,/drawmaster-studio-v24/);
+ assert.match(sw,/\.\/studio-transform\.js/);assert.match(sw,/drawmaster-studio-v25/);
  assert.ok(js.includes("pointerdown")&&js.includes("transformStrokes"));
  const {spawnSync}=require("node:child_process");const result=spawnSync(process.execPath,["--check","studio-transform.js"],{encoding:"utf8"});assert.equal(result.status,0,result.stderr);
 });
@@ -41,7 +41,7 @@ test("flip transforms mirror selected strokes without mutating unselected stroke
 test("grid and symmetry guides are a non-destructive overlay module",()=>{
  const fs=require("node:fs"),js=fs.readFileSync("studio-guides.js","utf8"),html=fs.readFileSync("index.html","utf8"),sw=fs.readFileSync("sw.js","utf8");
  assert.ok(html.indexOf('src="studio-transform.js"')<html.indexOf('src="studio-guides.js"'));
- assert.match(sw,/\.\/studio-guides\.js/);assert.match(sw,/drawmaster-studio-v24/);
+ assert.match(sw,/\.\/studio-guides\.js/);assert.match(sw,/drawmaster-studio-v25/);
  const engine=require("../studio-guides.js");
  const calls=[];const ctx={clearRect(){},save(){},restore(){},beginPath(){},moveTo(){},lineTo(){},setLineDash(){},stroke(){}};
  engine.drawGuides(ctx,200,100,{grid:true,vertical:true,horizontal:true,spacing:50});
@@ -55,7 +55,17 @@ test("layer manager can safely load a complete normalized document",()=>{
  assert.match(js,/loadDocument\};/);
 });
 
-test("reference image feature is wired, cached, local-only and size/type bounded",()=>{const html=fs.readFileSync("index.html","utf8"),sw=fs.readFileSync("sw.js","utf8"),js=fs.readFileSync("reference-image-studio.js","utf8");assert.ok(html.includes('src="reference-image-studio.js"'));assert.ok(html.includes('href="reference-image-studio.css"'));assert.match(sw,/drawmaster-studio-v24/);assert.ok(sw.includes("./reference-image-studio.js")&&sw.includes("./reference-image-studio.css"));for(const token of ["DrawMasterReferenceImages","MAX_BYTES=5*1024*1024","image/png","image/jpeg","image/webp","createImageBitmap","indexedDB","exportData","importData"])assert.ok(js.includes(token),token);assert.ok(!js.includes("fetch(")||js.includes("fetch(value)"));});
+test("reference image feature is wired, cached, local-only and size/type bounded",()=>{const html=fs.readFileSync("index.html","utf8"),sw=fs.readFileSync("sw.js","utf8"),js=fs.readFileSync("reference-image-studio.js","utf8");assert.ok(html.includes('src="reference-image-studio.js"'));assert.ok(html.includes('href="reference-image-studio.css"'));assert.match(sw,/drawmaster-studio-v25/);assert.ok(sw.includes("./reference-image-studio.js")&&sw.includes("./reference-image-studio.css"));for(const token of ["DrawMasterReferenceImages","MAX_BYTES=5*1024*1024","image/png","image/jpeg","image/webp","createImageBitmap","indexedDB","exportData","importData"])assert.ok(js.includes(token),token);assert.ok(!js.includes("fetch(")||js.includes("fetch(value)"));});
 
 test("reference image storage resolves only after IndexedDB transaction commit and supports rollback cleanup",()=>{const js=fs.readFileSync("reference-image-studio.js","utf8"),studio=fs.readFileSync("project-studio.js","utf8");assert.match(js,/tx\.oncomplete=\(\)=>resolve\(result\)/);assert.match(js,/tx\.onabort=\(\)=>reject/);assert.match(js,/deleteData/);assert.match(studio,/MAX_FILE=20\*1024\*1024/);assert.match(studio,/pendingReferenceId/);assert.match(studio,/deleteData\(pendingReferenceId\)/);});
 test("reference image module parses as JavaScript",()=>{const {spawnSync}=require("node:child_process");const result=spawnSync(process.execPath,["--check","reference-image-studio.js"],{encoding:"utf8"});assert.equal(result.status,0,result.stderr);});
+
+test("layer compositor paints a white paper background except when a visible reference image is active",()=>{
+ const js=fs.readFileSync("studio-layers.js","utf8"),ref=fs.readFileSync("reference-image-studio.js","utf8"),css=fs.readFileSync("reference-image-studio.css","utf8");
+ assert.match(js,/const showReference=!!\(referenceImage&&!referenceImage\.hidden&&referenceImage\.getAttribute\("src"\)\)/);
+ assert.match(js,/if\(!showReference\)\{ctx\.fillStyle="#fff";ctx\.fillRect\(0,0,canvas\.width,canvas\.height\)\}/);
+ assert.match(js,/refresh:\(\)=>redraw\(\)/);
+ assert.match(ref,/classList\.toggle\("has-reference",!!record&&visible&&!img\.hidden\)/);
+ assert.match(ref,/DrawMasterLayers\?\.refresh\?\.\(\)/);
+ assert.match(css,/reference-canvas-wrap\.has-reference #canvas\{background:transparent!important\}/);
+});
