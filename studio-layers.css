@@ -11,3 +11,5 @@
 
 #dmSelectionMode{min-height:40px;padding:.4rem;border:1px solid #94a3b8;border-radius:9px;background:var(--surface,#fff);color:inherit}
 .dm-transform-actions button{touch-action:manipulation}
+
+#layerBlendMode{min-height:40px;padding:.4rem;border:1px solid #94a3b8;border-radius:8px;background:var(--surface,#fff);color:inherit}
