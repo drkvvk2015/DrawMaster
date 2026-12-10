@@ -43,8 +43,12 @@
  }
  function move(index,delta){const next=index+delta;if(next<0||next>=layers.length)return;[layers[index],layers[next]]=[layers[next],layers[index]];redraw();renderLayers();record()}
  function redrawComposite(){
+  const referenceImage=$("#referenceImageLayer");
+  const showReference=!!(referenceImage&&!referenceImage.hidden&&referenceImage.getAttribute("src"));
+  ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over";
   ctx.clearRect(0,0,canvas.width,canvas.height);
-  if(!layers.length){ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);return}
+  if(!showReference){ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height)}
+  if(!layers.length){ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over";return}
   for(const layer of layers){
    if(!layer.visible)continue;
    ctx.save();ctx.globalAlpha=layer.opacity;ctx.globalCompositeOperation=layer.blendMode||"source-over";
@@ -136,7 +140,7 @@
   $("#clear")?.addEventListener("click",()=>{if(active()){active().strokes=strokes;record();renderLayers()}});
   $("#undo")?.addEventListener("click",()=>{if(active()){active().strokes=strokes;record();renderLayers()}});
   function loadDocument(input){const doc=window.DrawMasterDocumentModel.createDocument(input);layers=clone(doc.layers);activeLayerId=doc.activeLayerId;strokes=active().strokes;history=[];historyIndex=-1;record();redrawComposite();renderLayers();if(typeof saveDrawing==="function")saveDrawing();}
-  window.DrawMasterLayers={getDocument:documentData,record,restore,loadDocument};
+  window.DrawMasterLayers={getDocument:documentData,record,restore,loadDocument,refresh:()=>redraw()};
  }
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,{once:true});else init();
 })();
