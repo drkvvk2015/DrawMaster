@@ -13,3 +13,7 @@
 .dm-transform-actions button{touch-action:manipulation}
 
 #layerBlendMode{min-height:40px;padding:.4rem;border:1px solid #94a3b8;border-radius:8px;background:var(--surface,#fff);color:inherit}
+
+.dm-guides-panel{display:grid;gap:.45rem;margin:1rem 0;padding:.85rem;border:1px solid rgba(148,163,184,.3);border-radius:12px}
+.dm-guides-panel strong{font-size:.95rem}.dm-guide-toggle{display:flex;align-items:center;gap:.55rem;min-height:36px}.dm-guides-panel>label{display:grid;gap:.3rem;font-size:.9rem}
+.dm-guides-panel input[type=range]{width:100%}.dm-guides-overlay{position:absolute;pointer-events:none;touch-action:none}
