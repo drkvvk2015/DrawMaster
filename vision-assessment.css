@@ -1,0 +1,9 @@
+
+.dm-ai-panel{margin-top:20px;padding:18px;border:1px solid #d9d2fb;border-radius:16px;background:linear-gradient(140deg,#f3efff,#fff8fb)}
+.dm-ai-panel h3{margin-top:0;color:#5947bd}
+.dm-ai-consent{display:flex;gap:10px;align-items:flex-start;background:white;border-radius:10px;padding:12px}
+.dm-ai-consent input{margin-top:4px}
+.dm-ai-warning{font-size:13px;color:#8b4b28;background:#fff4e9;border-radius:10px;padding:10px}
+#dmAiResult{margin-top:12px;background:white;border-radius:12px;padding:12px}
+#dmAiResult h4{margin:12px 0 4px;color:#5141aa}
+#dmAiAssess:disabled{opacity:.6;cursor:wait}

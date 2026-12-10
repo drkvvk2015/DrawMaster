@@ -24,29 +24,68 @@ function home(){const grouped=lessons.map(l=>{const done=state.done.includes(l.i
 function open(l){current=l;step=0;view("lesson");loadDrawing();renderLesson()}
 function renderLesson(){const s=current.steps[step];$("#meta").textContent="LEVEL "+current.level+" · "+current.track.toUpperCase();$("#lessonTitle").textContent=current.title;$("#lessonDesc").textContent=current.desc;$("#stepCount").textContent="Step "+(step+1)+" / "+current.steps.length;$("#stepName").textContent=s[0];$("#stepTitle").textContent=s[0];$("#instruction").textContent=s[1];$("#guide").innerHTML=`<svg viewBox="0 0 360 350"><g>${s[2]}</g></svg>`;$("#prev").disabled=step===0;$("#next").textContent=step===current.steps.length-1?"Finish lesson ✓":"Next step →";$("#feedback").textContent="Your work stays on this device."}
 const canvas=$("#canvas"),ctx=canvas.getContext("2d");
-function redraw(){ctx.clearRect(0,0,canvas.width,canvas.height);ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);for(const s of strokes){ctx.beginPath();ctx.strokeStyle=s.color;ctx.lineWidth=s.size;ctx.lineCap="round";ctx.lineJoin="round";ctx.globalCompositeOperation=s.tool==="eraser"?"destination-out":"source-over";s.points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke()}ctx.globalCompositeOperation="source-over"}
+function redraw(){
+ ctx.clearRect(0,0,canvas.width,canvas.height);ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);
+ for(const s of strokes){
+  const pts=s.points||[];if(!pts.length)continue;
+  ctx.globalCompositeOperation=s.tool==="eraser"?"destination-out":"source-over";ctx.strokeStyle=s.color;ctx.fillStyle=s.color;ctx.lineCap="round";ctx.lineJoin="round";
+  if(pts.length===1){const p=pts[0],w=s.tool==="eraser"?s.size*2:(p.width||s.size);ctx.beginPath();ctx.arc(p.x,p.y,Math.max(.5,w/2),0,Math.PI*2);ctx.fill();continue;}
+  const smoothing=Math.max(0,Math.min(1,Number(s.smoothing)||0));ctx.globalAlpha=s.opacity??1;ctx.lineCap="round";ctx.lineJoin="round";
+  if(s.brush==="soft"){ctx.shadowColor=s.color;ctx.shadowBlur=Math.max(1,s.size*.8)}
+  for(let i=1;i<pts.length;i++){const p0=pts[i-1],p1=pts[i],width=s.tool==="eraser"?s.size*2:((p0.width||s.size)+(p1.width||s.size))/2;ctx.beginPath();ctx.lineWidth=s.brush==="marker"?width*1.8:width;ctx.globalAlpha=(s.opacity??1)*(s.brush==="marker"?.32:1);ctx.moveTo(p0.x,p0.y);if(smoothing>0&&i<pts.length-1){const p2=pts[i+1],mx=p1.x*smoothing+p0.x*(1-smoothing),my=p1.y*smoothing+p0.y*(1-smoothing);ctx.quadraticCurveTo(p1.x,p1.y,mx,my)}else ctx.lineTo(p1.x,p1.y);ctx.stroke();}
+  ctx.shadowBlur=0;ctx.globalAlpha=1;
+ }
+ ctx.globalCompositeOperation="source-over";
+}
 function saveDrawing(){try{localStorage.setItem("dm-drawing-"+current.id,JSON.stringify(strokes));return true}catch(e){console.warn("DrawMaster could not save drawing",e);$("#feedback").textContent="Storage is full or unavailable. Export or clear older browser data before continuing.";return false}}
 function loadDrawing(){try{strokes=JSON.parse(localStorage.getItem("dm-drawing-"+current.id)||"[]")}catch{strokes=[]}redraw()}
-let active=null;canvas.addEventListener("pointerdown",e=>{if(e.pointerType==="pen"&&(e.button===5||(e.buttons&32))){tool="eraser";$("[data-tool]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.tool==="eraser")));const status=$("#pencilStatus");if(status)status.textContent="Apple Pencil eraser detected";}canvas.setPointerCapture(e.pointerId);const r=canvas.getBoundingClientRect(),p={x:(e.clientX-r.left)*canvas.width/r.width,y:(e.clientY-r.top)*canvas.height/r.height,pressure:e.pressure||.5};active={tool,color:$("#ink").value,size:+$("#size").value,points:[p]};strokes.push(active)});
-canvas.addEventListener("pointermove",e=>{if(!active)return;const r=canvas.getBoundingClientRect();active.points.push({x:(e.clientX-r.left)*canvas.width/r.width,y:(e.clientY-r.top)*canvas.height/r.height,pressure:e.pressure||.5});redraw();saveDrawing()});
-["pointerup","pointercancel","lostpointercapture"].forEach(ev=>canvas.addEventListener(ev,()=>{active=null;saveDrawing()}));
-$("[data-tool]").forEach(b=>b.onclick=()=>{tool=b.dataset.tool;$("[data-tool]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));const status=$("#pencilStatus");if(status)status.textContent=tool==="eraser"?"Eraser selected":"Pen selected"});$("#undo").onclick=()=>{strokes.pop();redraw();saveDrawing()};$("#clear").onclick=()=>{strokes=[];redraw();saveDrawing()};
+let active=null;
+function canvasPoint(e){const r=canvas.getBoundingClientRect(),pressure=Number.isFinite(e.pressure)?e.pressure:0;const supported=e.pointerType==="pen"&&pressure>0;return{x:(e.clientX-r.left)*canvas.width/r.width,y:(e.clientY-r.top)*canvas.height/r.height,pressure:supported?pressure:.5,width:supported?Math.max(1,(+$("#size").value)*(.28+pressure*1.45)):+$("#size").value,time:Number(e.timeStamp)||Date.now(),tiltX:Number(e.tiltX)||0,tiltY:Number(e.tiltY)||0,pressureSupported:supported};}
+let activePointerId=null;
+canvas.addEventListener("pointerdown",e=>{
+ if(e.pointerType==="mouse"&&e.button!==0)return;e.preventDefault();
+ if(e.pointerType==="pen"&&(e.button===5||(e.buttons&32))){tool="eraser";$("[data-tool]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.tool==="eraser")));const status=$("#pencilStatus");if(status)status.textContent="Stylus eraser input detected; on-screen eraser remains available.";}
+ activePointerId=e.pointerId;try{canvas.setPointerCapture(e.pointerId)}catch(error){console.warn("Canvas pointer capture unavailable",error)}
+ const p=canvasPoint(e);active={tool,color:$("#ink").value,size:+$("#size").value,pointerType:e.pointerType,pressureEnabled:p.pressureSupported,brush:window.DrawMasterBrushPreset?.name||"ink",smoothing:window.DrawMasterBrushPreset?.smoothing??.25,opacity:window.DrawMasterBrushPreset?.opacity??1,points:[p]};strokes.push(active);
+ const status=$("#pencilStatus");if(status)status.textContent=e.pointerType==="touch"?"Finger input detected · Keep drawing.":e.pointerType==="pen"?(p.pressureSupported?"Pressure-sensitive stylus input detected.":"Stylus connected; this browser did not report pressure for this stroke."):"Mouse input detected.";
+ redraw();saveDrawing();
+},{passive:false});
+canvas.addEventListener("pointermove",e=>{
+ if(!active||e.pointerId!==activePointerId)return;e.preventDefault();const events=typeof e.getCoalescedEvents==="function"?e.getCoalescedEvents():[e];for(const item of events){const p=canvasPoint(item);if(active.pointerType!=="pen"||!p.pressureSupported)p.width=active.size;active.points.push(p);}redraw();saveDrawing();
+},{passive:false});
+const endCanvasStroke=e=>{if(e.pointerId!==activePointerId)return;if(active){active=null;saveDrawing()}activePointerId=null;};
+["pointerup","pointercancel","lostpointercapture"].forEach(ev=>canvas.addEventListener(ev,endCanvasStroke));
+$$("[data-tool]").forEach(b=>b.onclick=()=>{tool=b.dataset.tool;$$("[data-tool]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));const status=$("#pencilStatus");if(status)status.textContent=tool==="eraser"?"Eraser selected":"Pen selected"});$("#undo").onclick=()=>{strokes.pop();redraw();saveDrawing()};$("#clear").onclick=()=>{strokes=[];redraw();saveDrawing()};
 $("#check").onclick=()=>{const count=strokes.reduce((n,s)=>n+s.points.length,0);$("#feedback").textContent=count<4?"Add a few strokes first.":"Practice activity detected. Compare your drawing with the guide; this is not an AI accuracy score."};
-function finish(){if(!state.done.includes(current.id))state.done.push(current.id);save();view("home")}
+function finish(){const newlyCompleted=!state.done.includes(current.id);if(newlyCompleted)state.done.push(current.id);save();if(newlyCompleted&&window.DrawMasterAcademyBridge?.lessonCompleted)window.DrawMasterAcademyBridge.lessonCompleted(current.id);view("home")}
 $("#prev").onclick=()=>{step=Math.max(0,step-1);renderLesson()};$("#next").onclick=()=>step<current.steps.length-1?(step++,renderLesson()):finish();$("#continue").onclick=()=>open(lessons.find(l=>!state.done.includes(l.id))||lessons[0]);$$("[data-home]").forEach(b=>b.onclick=()=>view("home"));
 function teacher(){ $("#assignmentLesson").innerHTML=lessons.map(l=>`<option value="${l.id}">${l.title}</option>`).join("");$("#assignments").innerHTML=state.assignments.map(a=>`<p><b>${safe(a.learner)}</b> — ${safe(a.lesson)} · ${safe(a.due||"No due date")}</p>`).join("")||"No assignments yet";$("#teacherSummary").textContent=state.done.length+" lessons completed on this device."}
 function safe(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 $("#teacherBtn").onclick=()=>{teacher();view("teacher")};$("#assign").onclick=()=>{const learner=$("#learner").value.trim(),lesson=lessons.find(l=>l.id===$("#assignmentLesson").value);if(!learner)return alert("Enter a learner name.");state.assignments.push({learner,lesson:lesson.title,due:$("#due").value});save();teacher();$("#learner").value=""};$("#export").onclick=()=>download("drawmaster-progress.json",JSON.stringify(state,null,2),"application/json");
 function downloadBlob(name,blob){const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000)}
 function download(name,data,type){downloadBlob(name,new Blob([data],{type}))}
-function drawOverlay(){const c=$("#overlay"),v=$("#video"),r=c.getBoundingClientRect(),d=window.devicePixelRatio||1;c.width=Math.max(1,r.width*d);c.height=Math.max(1,r.height*d);const g=c.getContext("2d");g.clearRect(0,0,c.width,c.height);if(!stream)return;const svg=current.steps[step][2],im=new Image();im.onload=()=>{g.globalAlpha=+$("#opacity").value/100;if(corners.length===4){const [a,b,cc,d0]=corners;g.drawImage(im,Math.min(a.x,b.x,d0.x,cc.x),Math.min(a.y,b.y,d0.y,cc.y),Math.max(...corners.map(p=>p.x))-Math.min(...corners.map(p=>p.x)),Math.max(...corners.map(p=>p.y))-Math.min(...corners.map(p=>p.y)))}else g.drawImage(im,c.width*.2,c.height*.12,c.width*.6,c.height*.76);g.globalAlpha=1};im.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 350"><g fill="none" stroke="white" stroke-width="4">${svg}</g></svg>`)}
+function drawOverlay(){
+ const c=$("#overlay"),r=c.getBoundingClientRect(),d=window.devicePixelRatio||1;c.width=Math.max(1,Math.round(r.width*d));c.height=Math.max(1,Math.round(r.height*d));const g=c.getContext("2d");g.clearRect(0,0,c.width,c.height);if(!stream)return;
+ const svg=current.steps[step][2],im=new Image();
+ im.onload=()=>{
+  if(!stream)return;g.save();g.globalAlpha=+$("#opacity").value/100;
+  try{
+   if(corners.length===4&&window.DrawMasterHomography){window.DrawMasterHomography.drawWarpedImage(g,im,corners,16);$("#cameraMessage").textContent="Perspective overlay active. Keep the paper and camera still; real-time tracking is not enabled.";}
+   else g.drawImage(im,c.width*.2,c.height*.12,c.width*.6,c.height*.76);
+  }catch(error){g.globalAlpha=1;g.strokeStyle="#ff6b8a";g.lineWidth=3;g.strokeRect(8,8,c.width-16,c.height-16);$("#cameraMessage").textContent="Perspective transform failed: "+error.message+" Select the four corners again.";}
+  g.restore();
+  if(corners.length){g.save();g.strokeStyle="#8df5e4";g.fillStyle="#172554";g.lineWidth=Math.max(2,d*2);g.beginPath();corners.forEach((p,i)=>i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y));if(corners.length===4)g.closePath();g.stroke();corners.forEach((p,i)=>{g.beginPath();g.arc(p.x,p.y,7*d,0,Math.PI*2);g.fill();g.stroke();g.fillStyle="#fff";g.font=`bold ${12*d}px sans-serif`;g.fillText(String(i+1),p.x+9*d,p.y-9*d);g.fillStyle="#172554"});g.restore();}
+ };
+ im.onerror=()=>{$("#cameraMessage").textContent="Could not render the reference guide."};
+ im.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 350"><g fill="none" stroke="white" stroke-width="4">${svg}</g></svg>`);
+}
 $("#startCamera").onclick=async()=>{try{if(!navigator.mediaDevices?.getUserMedia)throw new Error("Camera access requires a supported browser and secure HTTPS connection.");stopCamera();const active=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});if($("#camera").hidden){active.getTracks().forEach(t=>t.stop());return}stream=active;$("#video").srcObject=stream;await $("#video").play();$("#cameraMessage").textContent="Camera active. Select the paper corners if required.";drawOverlay()}catch(e){stopCamera();$("#cameraMessage").textContent="Camera unavailable: "+(e.message||"Check HTTPS and browser permission.")}};
 $("#stopCamera").onclick=stopCamera;
-$("#align").onclick=()=>{if(!stream){$("#cameraMessage").textContent="Start camera first.";return}corners=[];pick=true;$("#cameraMessage").textContent="Tap four paper corners on the preview, clockwise."};
+$("#align").onclick=()=>{if(!stream){$("#cameraMessage").textContent="Start camera first.";return}corners=[];pick=true;$("#cameraMessage").textContent="Tap paper corners clockwise: top-left, top-right, bottom-right, bottom-left."};
 $("#resetAlign").onclick=()=>{corners=[];pick=false;drawOverlay()};
-$("#overlay").addEventListener("pointerdown",e=>{if(!pick)return;const r=$("#overlay").getBoundingClientRect(),d=window.devicePixelRatio||1;corners.push({x:(e.clientX-r.left)*d,y:(e.clientY-r.top)*d});if(corners.length===4){pick=false;$("#cameraMessage").textContent="Four corners recorded. Current overlay uses a 2D bounding-box approximation."}drawOverlay()});
+$("#overlay").addEventListener("pointerdown",e=>{if(!pick)return;const r=$("#overlay").getBoundingClientRect(),d=window.devicePixelRatio||1;corners.push({x:(e.clientX-r.left)*d,y:(e.clientY-r.top)*d});if(corners.length===4){pick=false;$("#cameraMessage").textContent="Four corners captured. Calculating perspective projection…"}drawOverlay()});
 $("#opacity").oninput=drawOverlay;$("#capture").onclick=()=>{if(!stream)return;const v=$("#video"),c=document.createElement("canvas");if(!v.videoWidth||!v.videoHeight){$("#cameraMessage").textContent="Camera is not ready yet. Wait for the preview and try again.";return}c.width=v.videoWidth;c.height=v.videoHeight;c.getContext("2d").drawImage(v,0,0);c.toBlob(blob=>{if(blob)downloadBlob("drawmaster-practice.png",blob);else $("#cameraMessage").textContent="Could not create the photo. Please try again."},"image/png")};
-$("#cameraShortcut").onclick=()=>view("camera");window.addEventListener("resize",drawOverlay);window.addEventListener("pagehide",()=>stopCamera());
+$("#cameraShortcut").onclick=()=>view("camera");window.addEventListener("resize",()=>{if(corners.length){corners=[];$("#cameraMessage").textContent="Display size changed. Please realign the paper corners.";}drawOverlay()});window.addEventListener("pagehide",()=>stopCamera());
 if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 function network(){ $("#network").textContent=navigator.onLine?"● Online":"● Offline";}window.addEventListener("online",network);window.addEventListener("offline",network);network();home();
 
@@ -83,12 +122,12 @@ function activateStudent(student){
  home();
 }
 function initProfiles(){
- if(!state.students.length){
+ if(!state.students.length&&(state.done.length||state.assignments.length)){
   const starter={id:"learner-default",username:"learner",displayName:"My profile",interests:["drawing"],done:[...state.done],assignments:[...state.assignments],ratings:[]};
   state.students.push(starter);state.activeStudent=starter.id;
  }
- activeStudent=state.students.find(s=>s.id===state.activeStudent)||state.students[0];
- state.done=[...(activeStudent.done||[])];state.assignments=[...(activeStudent.assignments||[])];
+ activeStudent=state.students.find(s=>s.id===state.activeStudent)||state.students[0]||null;
+ if(activeStudent){state.done=[...(activeStudent.done||[])];state.assignments=[...(activeStudent.assignments||[])];}
  renderProfile();
 }
 function renderProfile(){
@@ -141,9 +180,41 @@ teacher=function(){originalTeacher();renderProfile();renderRatings();$("#teacher
 const originalExport=$("#export").onclick;
 $("#export").onclick=()=>download("drawmaster-"+(activeStudent?.username||"learner")+"-progress.json",JSON.stringify({profile:activeStudent,assignments:state.assignments,completedLessons:state.done,ratings:activeStudent?.ratings||[]},null,2),"application/json");
 initProfiles();home();
+function showWelcome(){
+ const select=$("#welcomeProfileSelect");
+ if(select){
+  select.innerHTML=state.students.length?state.students.map(s=>'<option value="'+safe(s.id)+'">'+safe(s.displayName)+' · @'+safe(s.username)+'</option>').join(""):'<option value="">No saved learner yet — create a profile below</option>';
+  select.disabled=!state.students.length;
+ }
+ $("#welcomeEnter").disabled=!state.students.length;
+ view("welcome");
+}
+$("#welcomeEnter")?.addEventListener("click",()=>{
+ const id=$("#welcomeProfileSelect").value;
+ const student=state.students.find(s=>s.id===id);
+ if(!student){$("#welcomeMessage").textContent="No saved profile found. Create a new learner profile below.";return;}
+ activateStudent(student);renderProfile();home();view("home");
+});
+$("#welcomeRegister")?.addEventListener("click",()=>{
+ const name=$("#welcomeDisplayName").value.trim();
+ const username=$("#welcomeUsername").value.trim().toLowerCase().replace(/[^a-z0-9_-]/g,"");
+ if(!name||username.length<3){$("#welcomeMessage").textContent="Enter a display name and a username with at least 3 letters or numbers.";return;}
+ const previousCount=state.students.length;
+ $("#newDisplayName").value=name;$("#newUsername").value=username;$("#newInterests").value=$("#welcomeInterests").value;
+ $("#createProfile").click();
+ if(state.students.length>previousCount&&activeStudent?.username===username){
+  $("#welcomeMessage").textContent="Welcome, "+activeStudent.displayName+"! Your drawing space is ready.";
+  home();view("home");
+ }else{$("#welcomeMessage").textContent=$("#profileMessage").textContent;}
+});
+showWelcome();
 
 const persistProfileState=save;
 save=function(){syncStudentFromState();return persistProfileState()};
 
 function updateOrientation(){document.documentElement.dataset.orientation=window.matchMedia("(orientation: landscape)").matches?"landscape":"portrait";}
 updateOrientation();window.addEventListener("orientationchange",updateOrientation);window.addEventListener("resize",updateOrientation);
+
+
+// Local learner academy bridge for trial draws and five-lesson examinations.
+window.DrawMasterAcademyBridge={getProfile:()=>activeStudent,getLessons:()=>lessons,getDoneCount:()=>state.done.length,saveProfile:()=>{syncStudentFromState();save();renderProfile();home()},lessonCompleted:id=>window.DrawMasterAcademy?.onLessonCompleted?.(id)};

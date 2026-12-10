@@ -1,0 +1,55 @@
+/* DrawMaster Studio visual system — responsive neon/glass surfaces. */
+:root{--studio-bg:#0b1020;--studio-panel:rgba(20,29,55,.78);--studio-line:rgba(160,183,255,.2);--studio-text:#edf2ff;--studio-muted:#aab6d4;--studio-cyan:#7ce9dc;--studio-violet:#a99bff;--studio-pink:#ff9bc7}
+body{color:var(--studio-text);background:radial-gradient(ellipse at 8% 0%,#273765 0,transparent 34%),radial-gradient(ellipse at 92% 25%,#422d68 0,transparent 35%),linear-gradient(145deg,#080d1b,#101a32 55%,#17142e);min-height:100vh}
+header,footer{background:rgba(8,14,29,.76);color:var(--studio-text);border-color:var(--studio-line);backdrop-filter:blur(20px) saturate(145%);-webkit-backdrop-filter:blur(20px) saturate(145%);box-shadow:0 12px 35px #02061155}
+.brand{color:#e8ecff;background:linear-gradient(90deg,#8cf1e4,#b8aaff 65%,#ffb3d4);background-clip:text;-webkit-background-clip:text}.studio-brand-tag{display:inline-block;margin-left:5px;padding:3px 7px;border:1px solid #8ceadd55;border-radius:99px;color:var(--studio-cyan);font-size:9px;letter-spacing:.18em;vertical-align:middle}
+#network{color:#a8f0d7;font-size:12px}
+main{max-width:1320px}
+body button,button,input,select,textarea{font-family:inherit}
+button{color:#eaf0ff;background:linear-gradient(145deg,#253453,#182440);border:1px solid #9bb4ed30;box-shadow:0 8px 24px #02071655;transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease,filter .2s ease}
+button:hover{transform:translateY(-2px);border-color:#86e9df88;box-shadow:0 12px 30px #03081799}
+button:active{transform:translateY(0) scale(.985)}
+button:disabled{filter:saturate(.3)}
+.primary{color:#11182d;background:linear-gradient(100deg,#83eadc,#b6a9ff);border:0;box-shadow:0 10px 28px #7ce9dc24}
+.eyebrow{color:#9faff0}
+h1,h2,h3{color:#f2f5ff}
+.hero{position:relative;overflow:hidden;color:#f5f7ff;border:1px solid var(--studio-line);background:linear-gradient(120deg,#202c50dd,#35254fdd);box-shadow:0 25px 70px #02061166;backdrop-filter:blur(16px)}
+.hero p{color:#c5d0ed}.hero em{background:linear-gradient(90deg,#8de9de,#c1adff,#ffb2d1);background-clip:text;-webkit-background-clip:text;color:transparent}
+.hero-art{color:#d7d0ff;background:linear-gradient(145deg,#ffffff20,#ffffff08);border:1px solid #ffffff35;box-shadow:inset 0 1px #ffffff55,0 18px 45px #050a1a66;backdrop-filter:blur(20px)}
+.profile-panel,.feature-panel,.progress,.reference,aside,.instruction,.level,.rating-row,.report-stat{color:var(--studio-text);background:var(--studio-panel);border:1px solid var(--studio-line);box-shadow:inset 0 1px #ffffff12,0 18px 45px #0207154d;backdrop-filter:blur(18px) saturate(130%);-webkit-backdrop-filter:blur(18px) saturate(130%)}
+.profile-panel p,.feature-panel p,.progress,.reference p,aside p,.instruction p,.level small,.muted,.profile-message,.profile-summary p,.gallery-card small{color:var(--studio-muted)}
+.level{transition:transform .22s,border-color .22s,box-shadow .22s}.level:hover{border-color:#8ceadd88;box-shadow:0 18px 40px #7ce9dc16}
+.level:nth-child(4n+2),.level:nth-child(4n+3),.level:nth-child(4n+4){background:var(--studio-panel)}
+.bar{background:#ffffff17}.bar span{background:linear-gradient(90deg,var(--studio-cyan),var(--studio-violet),var(--studio-pink))}
+.reference{background:linear-gradient(145deg,#1c2949ee,#171f3bee)}.reference summary{color:var(--studio-cyan)}.reference svg *{stroke:#b8adff}
+aside{background:linear-gradient(145deg,#1b2948ed,#17213cee)}
+aside canvas{border:1px solid #b8c8ee55;box-shadow:0 12px 34px #02071666}
+#canvas{background-color:#fdfdff;background-image:radial-gradient(#dce3f5 1px,transparent 1px)}
+input,select,textarea{color:#f3f5ff;background:#111c35;border:1px solid #a9b9e53d;border-radius:10px}
+input::placeholder,textarea::placeholder{color:#9caac9}
+input:focus,select:focus,textarea:focus{outline:2px solid #7ce9dc;outline-offset:2px}
+input[type=color]{padding:3px;background:#182440}
+input[type=range]{accent-color:#8ceadd}
+.feature-panel .gallery-card{background:#121d36;border-color:#ffffff22}
+.gallery-card img{background:#fdfdff}
+.dm-voice,.dm-review{color:#eef2ff;background:linear-gradient(120deg,#263357dd,#35264ddd);border:1px solid #b4aaff40;box-shadow:inset 0 1px #ffffff22,0 16px 36px #03081755}
+.dm-voice strong{color:#a7f1e7}.dm-voice span,.dm-review p{color:#c1cbe5}
+.dm-tile{color:#f2f5ff;border:1px solid #ffffff30;backdrop-filter:blur(18px);box-shadow:inset 0 1px #ffffff40,0 15px 36px #02071666}
+.dm-tile:nth-child(1){background:linear-gradient(135deg,#554a8cdd,#293c68dd)}.dm-tile:nth-child(2){background:linear-gradient(135deg,#794b78dd,#3b365fdd)}.dm-tile:nth-child(3){background:linear-gradient(135deg,#286d70dd,#24465fdd)}
+.dm-review-preview img,.dm-reference-preview{background:#fdfdff;border-color:#ffffff33}
+.notice{color:#f7e8bd;background:#6c542c55;border:1px solid #f7d48b55}
+#teacher textarea{color:#f3f5ff;background:#111c35;border-color:#a9b9e53d}
+#teacher hr{border-color:#ffffff22}
+.pencil-status{color:#b7c6e4}
+.welcome-screen{border:1px solid #ffffff24;box-shadow:0 25px 80px #02061177}
+.welcome-card{background:linear-gradient(135deg,#ffffff25,#ffffff0b);border-color:#ffffff45}
+.camera{border:1px solid #a6c6ef66;box-shadow:0 18px 50px #02071688}
+.camera video{background:#030712}
+.camera canvas{touch-action:manipulation}
+@media(max-width:760px){main{padding:20px 14px}header{padding:14px;gap:8px}.dm-home-tools{grid-template-columns:1fr}.dm-tile{min-height:86px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+.camera canvas{touch-action:none}
+
+/* iPad/iPhone drawing surface: prevent browser pan/zoom gestures from cancelling pointer strokes. */
+#canvas{touch-action:none;pointer-events:auto;display:block;background:#fff!important;color-scheme:light;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}

@@ -1,12 +1,12 @@
 {
-  "name": "DrawMaster — Drawing Academy",
+  "name": "DrawMaster Studio — Creative Learning Lab",
   "short_name": "DrawMaster",
-  "description": "Learn drawing step by step, offline.",
+  "description": "Learn drawing with guided lessons and perspective-assisted tracing.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f5f7fc",
-  "theme_color": "#172554",
+  "background_color": "#0b1020",
+  "theme_color": "#11182d",
   "orientation": "any",
   "icons": [
     {
