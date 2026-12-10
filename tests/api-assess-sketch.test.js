@@ -19,7 +19,7 @@ function invoke(method, headers = {}, body = {}) {
 }
 
 test("all application JavaScript files parse", () => {
-  const files = ["app.js", "homography.js", "curriculum.js", "features.js", "experience.js", "vision-assessment.js", "studio-layers.js", "sw.js", "api/assess-sketch.js"];
+  const files = ["app.js", "homography.js", "curriculum.js", "features.js", "experience.js", "vision-assessment.js", "studio-layers.js", "learner-academy.js", "sw.js", "api/assess-sketch.js"];
   for (const file of files) {
     const result = spawnSync(process.execPath, ["--check", file], { encoding: "utf8" });
     assert.equal(result.status, 0, file + ": " + result.stderr);
@@ -93,11 +93,26 @@ test("Studio perspective engine loads before the application and is precached", 
   assert.ok(html.indexOf('src="project-model.js"') < html.indexOf('src="app.js"'));
   assert.ok(html.indexOf('src="project-store.js"') < html.indexOf('src="app.js"'));
   assert.match(html, /src="project-studio.js"/);
-  assert.match(sw, /drawmaster-studio-v20/);
+  assert.match(sw, /drawmaster-studio-v21/);
   assert.match(sw, /"\.\/homography\.js"/);
   assert.match(sw, /"\.\/studio\.css"/);
   assert.match(sw, /"\.\/project-model\.js"/);
   assert.match(sw, /"\.\/project-store\.js"/);
   assert.match(sw, /"\.\/project-studio\.js"/);
   assert.match(sw, /"\.\/studio-layers\.js"/);
+});
+
+\ntest("learner academy includes baseline trial and five-lesson checkpoint logic", () => {
+  const html = fs.readFileSync("index.html", "utf8");
+  const academy = fs.readFileSync("learner-academy.js", "utf8");
+  assert.match(html, /src="learner-academy.js"/);
+  assert.match(html, /href="learner-academy.css"/);
+  assert.match(academy, /completedSinceExam>=5/);
+  assert.match(academy, /completedSinceExam===5/);
+  assert.match(academy, /Trial draw/);
+  assert.match(academy, /Five-lesson exam|5-lesson exam/);
+  assert.match(academy, /Shape & proportion/);
+  assert.match(academy, /Line control/);
+  assert.match(academy, /score>=90/);
+  assert.match(academy, /saveProfile/);
 });
