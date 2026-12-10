@@ -93,7 +93,7 @@ test("Studio perspective engine loads before the application and is precached", 
   assert.ok(html.indexOf('src="project-model.js"') < html.indexOf('src="app.js"'));
   assert.ok(html.indexOf('src="project-store.js"') < html.indexOf('src="app.js"'));
   assert.match(html, /src="project-studio.js"/);
-  assert.match(sw, /drawmaster-studio-v20/);
+  assert.match(sw, /drawmaster-studio-v21/);
   assert.match(sw, /"\.\/homography\.js"/);
   assert.match(sw, /"\.\/studio\.css"/);
   assert.match(sw, /"\.\/project-model\.js"/);
