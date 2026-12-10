@@ -52,7 +52,7 @@ test("grid and symmetry guides are a non-destructive overlay module",()=>{
 test("layer manager can safely load a complete normalized document",()=>{
  const js=fs.readFileSync("studio-layers.js","utf8");
  assert.match(js,/function loadDocument\(input\)/);
- assert.match(js,/loadDocument\};/);
+ assert.match(js,/loadDocument,refresh:/);
 });
 
 test("reference image feature is wired, cached, local-only and size/type bounded",()=>{const html=fs.readFileSync("index.html","utf8"),sw=fs.readFileSync("sw.js","utf8"),js=fs.readFileSync("reference-image-studio.js","utf8");assert.ok(html.includes('src="reference-image-studio.js"'));assert.ok(html.includes('href="reference-image-studio.css"'));assert.match(sw,/drawmaster-studio-v25/);assert.ok(sw.includes("./reference-image-studio.js")&&sw.includes("./reference-image-studio.css"));for(const token of ["DrawMasterReferenceImages","MAX_BYTES=5*1024*1024","image/png","image/jpeg","image/webp","createImageBitmap","indexedDB","exportData","importData"])assert.ok(js.includes(token),token);assert.ok(!js.includes("fetch(")||js.includes("fetch(value)"));});
