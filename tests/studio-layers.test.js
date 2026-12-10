@@ -43,7 +43,7 @@ test("grid and symmetry guides are a non-destructive overlay module",()=>{
  assert.ok(html.indexOf('src="studio-transform.js"')<html.indexOf('src="studio-guides.js"'));
  assert.match(sw,/\.\/studio-guides\.js/);assert.match(sw,/drawmaster-studio-v21/);
  const engine=require("../studio-guides.js");
- const calls=[];const ctx={clearRect(){},save(){},restore(){},beginPath(){},moveTo(){},lineTo(){},stroke(){}};
+ const calls=[];const ctx={clearRect(){},save(){},restore(){},beginPath(){},moveTo(){},lineTo(){},setLineDash(){},stroke(){}};
  engine.drawGuides(ctx,200,100,{grid:true,vertical:true,horizontal:true,spacing:50});
  assert.ok(js.includes("DrawMasterGuides"));
 });
