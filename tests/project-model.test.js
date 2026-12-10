@@ -50,3 +50,9 @@ test("rejects out-of-range brush opacity and smoothing",()=>{
  assert.throws(()=>Model.createDocument({...base,layers:[{id:"layer-1",strokes:[{...stroke,opacity:2}]}]}),/stroke opacity/);
  assert.throws(()=>Model.createDocument({...base,layers:[{id:"layer-1",strokes:[{...stroke,smoothing:1}]}]}),/smoothing/);
 });
+
+\ntest("import normalization preserves layer visibility, blend mode and all strokes",()=>{
+ const source={...base,layers:[{id:"back",name:"Background",visible:false,opacity:.4,blendMode:"multiply",strokes:[]},{id:"ink",name:"Ink",visible:true,opacity:1,blendMode:"source-over",strokes:[{tool:"pen",color:"#123456",size:5,points:[{x:8,y:9}]}]}],activeLayerId:"ink"};
+ const normalized=Model.createDocument(source);
+ assert.equal(normalized.layers.length,2);assert.equal(normalized.layers[0].visible,false);assert.equal(normalized.layers[0].blendMode,"multiply");assert.equal(normalized.activeLayerId,"ink");assert.equal(normalized.layers[1].strokes.length,1);
+});
