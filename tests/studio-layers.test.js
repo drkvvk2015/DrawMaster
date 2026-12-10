@@ -1,5 +1,5 @@
 const test=require("node:test");const assert=require("node:assert/strict");const fs=require("node:fs");
-test("layer manager is loaded after the drawing application and precached",()=>{const html=fs.readFileSync("index.html","utf8"),sw=fs.readFileSync("sw.js","utf8");assert.ok(html.indexOf('src="app.js"')<html.indexOf('src="studio-layers.js"'));assert.match(sw,/"\.\/studio-layers\.js"/);assert.match(sw,/drawmaster-studio-v17/)});
+test("layer manager is loaded after the drawing application and precached",()=>{const html=fs.readFileSync("index.html","utf8"),sw=fs.readFileSync("sw.js","utf8");assert.ok(html.indexOf('src="app.js"')<html.indexOf('src="studio-layers.js"'));assert.match(sw,/"\.\/studio-layers\.js"/);assert.match(sw,/drawmaster-studio-v18/)});
 test("layer manager exposes real layer operations and bounded history",()=>{const js=fs.readFileSync("studio-layers.js","utf8");for(const token of ["MAX_HISTORY=60","layer.opacity","layer.visible","function move","function redrawComposite","function documentData","DrawMasterLayers"])assert.ok(js.includes(token),token)});
 test("layer manager script parses",()=>{const {spawnSync}=require("node:child_process");const result=spawnSync(process.execPath,["--check","studio-layers.js"],{encoding:"utf8"});assert.equal(result.status,0,result.stderr)});
 
@@ -17,7 +17,23 @@ test("selection transform engine supports region selection and geometric transfo
 test("selection transform script parses and is loaded after layer manager",()=>{
  const html=fs.readFileSync("index.html","utf8"),sw=fs.readFileSync("sw.js","utf8"),js=fs.readFileSync("studio-transform.js","utf8");
  assert.ok(html.indexOf('src="studio-layers.js"')<html.indexOf('src="studio-transform.js"'));
- assert.match(sw,/\.\/studio-transform\.js/);assert.match(sw,/drawmaster-studio-v17/);
+ assert.match(sw,/\.\/studio-transform\.js/);assert.match(sw,/drawmaster-studio-v18/);
  assert.ok(js.includes("pointerdown")&&js.includes("transformStrokes"));
  const {spawnSync}=require("node:child_process");const result=spawnSync(process.execPath,["--check","studio-transform.js"],{encoding:"utf8"});assert.equal(result.status,0,result.stderr);
+});
+
+test("freehand lasso selects enclosed stroke samples",()=>{
+ const engine=require("../studio-transform.js");
+ const strokes=[{size:3,points:[{x:10,y:10},{x:15,y:15}]},{size:3,points:[{x:80,y:80},{x:90,y:90}]}];
+ const polygon=[{x:0,y:0},{x:40,y:0},{x:40,y:40},{x:0,y:40}];
+ assert.deepEqual(engine.selectLasso(strokes,polygon),[0]);
+ assert.equal(engine.pointInPolygon({x:10,y:10},polygon),true);
+ assert.equal(engine.pointInPolygon({x:80,y:80},polygon),false);
+});
+test("flip transforms mirror selected strokes without mutating unselected strokes",()=>{
+ const engine=require("../studio-transform.js");
+ const strokes=[{size:4,points:[{x:10,y:10},{x:20,y:20}]},{size:4,points:[{x:200,y:200}]}];
+ const flipped=engine.transformStrokes(strokes,[0],{flipX:true,scale:1});
+ assert.deepEqual(flipped[0].points.map(p=>[p.x,p.y]),[[20,10],[10,20]]);
+ assert.deepEqual(flipped[1],strokes[1]);
 });
