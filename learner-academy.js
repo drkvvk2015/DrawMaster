@@ -38,7 +38,7 @@ function mount(){
   const count=strokes.reduce((n,s)=>n+s.points.length,0);if(count<5){$("#examFeedback").textContent="Please add more drawing strokes before submitting.";return}
   const values=[...$("#rubricFields").querySelectorAll("select")].map(x=>Number(x.value));
   const score=Math.round(values.reduce((n,x)=>n+x,0)/20*100);
-  const record={type:mode==="trial"?"Trial draw":"5-lesson exam",score,level:tier(score),rank:rank(score),rubric:values,strokeCount:strokes.length,date:new Date().toISOString().slice(0,10),drawing: c.toDataURL("image/png")};
+  const record={type:mode==="trial"?"Trial draw":"5-lesson exam",score,level:tier(score),rank:rank(score),rubric:values,strokeCount:strokes.length,date:new Date().toISOString().slice(0,10)};
   p.academy.assessments.push(record);p.academy.bestScore=Math.max(p.academy.bestScore,score);p.academy.skillLevel=tier(score);
   if(mode==="exam")p.academy.completedSinceExam=0;
   p.academy.lastAssessment=record.date;
@@ -48,6 +48,6 @@ function mount(){
 }
 function open(next){mode=next;active=true;const due=mode==="exam";$("#examEyebrow").textContent=due?"FIVE-LESSON CHECKPOINT EXAM":"BASELINE SKILL CHECK";$("#examTitle").textContent=due?"Drawing skill examination":"Trial drawing";$("#examPrompt").textContent=due?"Exam task: draw a complete scene containing at least three recognisable forms (for example, a house, tree and sun). Demonstrate proportion, controlled lines, observation and details.":"Draw a simple object of your choice (for example, a cup, flower or fruit). This is your baseline sample; there is no pass/fail.";$("#examCanvas").getContext("2d").clearRect(0,0,1000,700);$("#examCanvas").getContext("2d").fillStyle="#fff";$("#examCanvas").getContext("2d").fillRect(0,0,1000,700);$("#rubricFields").querySelectorAll("select").forEach(x=>x.value="2");$("#submitAssessment").disabled=false;$("#examFeedback").textContent="Your drawing remains on this device.";document.querySelectorAll(".view").forEach(v=>v.hidden=v.id!=="academyAssessment");window.scrollTo(0,0)}
 window.DrawMasterAcademy={onLessonCompleted(){const p=ensure();if(!p)return;p.academy.completedSinceExam=Math.min(5,p.academy.completedSinceExam+1);bridge()?.saveProfile?.();render();if(p.academy.completedSinceExam===5){setTimeout(()=>{if(confirm("You completed five lessons! Would you like to take your drawing skill examination now?"))open("exam")},180)}}};
-document.addEventListener("DOMContentLoaded",()=>{mount();render();const old=window.DrawMasterAcademyBridge?.lessonCompleted;if(old)window.DrawMasterAcademyBridge.lessonCompleted=id=>{old(id);window.DrawMasterAcademy.onLessonCompleted(id)};});
+document.addEventListener("DOMContentLoaded",()=>{mount();render();});
 window.addEventListener("storage",render);
 })();
