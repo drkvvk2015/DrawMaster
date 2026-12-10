@@ -93,7 +93,7 @@ test("Studio perspective engine loads before the application and is precached", 
   assert.ok(html.indexOf('src="project-model.js"') < html.indexOf('src="app.js"'));
   assert.ok(html.indexOf('src="project-store.js"') < html.indexOf('src="app.js"'));
   assert.match(html, /src="project-studio.js"/);
-  assert.match(sw, /drawmaster-studio-v24|drawmaster-studio-v24/);
+  assert.match(sw, /drawmaster-studio-v25|drawmaster-studio-v25/);
   assert.match(sw, /"\.\/homography\.js"/);
   assert.match(sw, /"\.\/studio\.css"/);
   assert.match(sw, /"\.\/project-model\.js"/);
@@ -125,5 +125,5 @@ test("project portability and academy handoff are wired and bounded", () => {
  assert.match(studio,/MAX_FILE=20\*1024\*1024/);assert.match(studio,/drawmaster-project-export/);
  assert.match(studio,/DrawMasterDocumentModel\.createProject/);assert.match(studio,/saveAcademyDrawing/);
  assert.match(academy,/sendToStudio/);assert.match(academy,/DrawMasterProjectStudio\.saveAcademyDrawing/);
- assert.match(sw,/drawmaster-studio-v24/);
+ assert.match(sw,/drawmaster-studio-v25/);
 });
