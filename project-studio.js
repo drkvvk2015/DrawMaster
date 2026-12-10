@@ -19,7 +19,7 @@
  async function exportSelected(){
   const id=$("#projectList")?.value;if(!id){notify("Choose a saved project to export.");return}
   try{const project=await DrawMasterProjectStore.get(id);if(!project||project.profileId!==profile())throw new Error("Project does not belong to the active learner.");
-   const payload={format:"drawmaster-project-export",formatVersion:1,exportedAt:new Date().toISOString(),project};
+   const reference=window.DrawMasterReferenceImages?await window.DrawMasterReferenceImages.exportData(id):null;\n   const payload={format:"drawmaster-project-export",formatVersion:1,exportedAt:new Date().toISOString(),project,reference};
    const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
    const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=(project.title||"drawmaster-project").replace(/[^a-z0-9_-]+/gi,"-").slice(0,60)+".drawmaster.json";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
    notify("Project exported. Keep this file somewhere safe as your backup.");
@@ -32,7 +32,7 @@
    if(!raw||raw.format!=="drawmaster-project-export"||raw.formatVersion!==1||!raw.project)throw new Error("Unsupported DrawMaster project export format.");
    const source=raw.project;
    const normalized=DrawMasterDocumentModel.createProject({id:makeId(),profileId:profile(),title:source.title,lessonId:source.lessonId,createdAt:Date.now(),updatedAt:Date.now(),document:source.document});
-   await DrawMasterProjectStore.save(normalized);await refresh();$("#projectList").value=normalized.id;$("#projectTitle").value=normalized.title;
+   await DrawMasterProjectStore.save(normalized);if(raw.reference&&window.DrawMasterReferenceImages)await window.DrawMasterReferenceImages.importData(raw.reference,normalized.id);await refresh();$("#projectList").value=normalized.id;$("#projectTitle").value=normalized.title;
    notify("Project imported and validated for this learner. Select Open to continue editing.");
   }catch(e){notify("Import failed; no project was changed. "+e.message)}
  }
