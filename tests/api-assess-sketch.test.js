@@ -118,7 +118,8 @@ test("learner academy includes baseline trial and five-lesson checkpoint logic",
   assert.match(academy, /saveProfile/);
 });
 
-\ntest("project portability and academy handoff are wired and bounded", () => {
+
+test("project portability and academy handoff are wired and bounded", () => {
  const html=fs.readFileSync("index.html","utf8"),studio=fs.readFileSync("project-studio.js","utf8"),academy=fs.readFileSync("learner-academy.js","utf8"),sw=fs.readFileSync("sw.js","utf8");
  assert.match(html,/src="project-studio.js"/);assert.match(html,/href="project-studio.css"/);
  assert.match(studio,/MAX_FILE=10\*1024\*1024/);assert.match(studio,/drawmaster-project-export/);
