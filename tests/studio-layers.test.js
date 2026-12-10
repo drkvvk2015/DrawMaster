@@ -48,7 +48,8 @@ test("grid and symmetry guides are a non-destructive overlay module",()=>{
  assert.ok(js.includes("DrawMasterGuides"));
 });
 
-\ntest("layer manager can safely load a complete normalized document",()=>{
+
+test("layer manager can safely load a complete normalized document",()=>{
  const js=fs.readFileSync("studio-layers.js","utf8");
  assert.match(js,/function loadDocument\(input\)/);
  assert.match(js,/loadDocument\};/);
