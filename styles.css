@@ -130,3 +130,8 @@ aside canvas{display:block;width:100%;height:auto;aspect-ratio:4/3;max-height:68
  .reference svg{height:clamp(180px,30svh,300px);max-height:none}
  aside canvas{min-height:320px;max-height:54svh}
 }
+
+/* Guided practice: keep all nested input wrappers gesture-free and overlays click-through. */
+#canvas,.trace-wrap,.reference-canvas-wrap{touch-action:none;-ms-touch-action:none}
+#canvas{pointer-events:auto}
+.trace-layer,.dm-guides-overlay,.dm-selection-overlay,#referenceImageLayer{pointer-events:none!important}
