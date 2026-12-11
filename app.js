@@ -42,19 +42,55 @@ function loadDrawing(){try{strokes=JSON.parse(localStorage.getItem("dm-drawing-"
 let active=null;
 function canvasPoint(e){const r=canvas.getBoundingClientRect(),pressure=Number.isFinite(e.pressure)?e.pressure:0;const supported=e.pointerType==="pen"&&pressure>0;return{x:(e.clientX-r.left)*canvas.width/r.width,y:(e.clientY-r.top)*canvas.height/r.height,pressure:supported?pressure:.5,width:supported?Math.max(1,(+$("#size").value)*(.28+pressure*1.45)):+$("#size").value,time:Number(e.timeStamp)||Date.now(),tiltX:Number(e.tiltX)||0,tiltY:Number(e.tiltY)||0,pressureSupported:supported};}
 let activePointerId=null;
-canvas.addEventListener("pointerdown",e=>{
- if(e.pointerType==="mouse"&&e.button!==0)return;e.preventDefault();
- if(e.pointerType==="pen"&&(e.button===5||(e.buttons&32))){tool="eraser";$$("[data-tool]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.tool==="eraser")));const status=$("#pencilStatus");if(status)status.textContent="Stylus eraser input detected; on-screen eraser remains available.";}
- activePointerId=e.pointerId;try{canvas.setPointerCapture(e.pointerId)}catch(error){console.warn("Canvas pointer capture unavailable",error)}
- const p=canvasPoint(e);active={tool,color:$("#ink").value,size:+$("#size").value,pointerType:e.pointerType,pressureEnabled:p.pressureSupported,brush:window.DrawMasterBrushPreset?.name||"ink",smoothing:window.DrawMasterBrushPreset?.smoothing??.25,opacity:window.DrawMasterBrushPreset?.opacity??1,points:[p]};strokes.push(active);
- const status=$("#pencilStatus");if(status)status.textContent=e.pointerType==="touch"?"Finger input detected · Keep drawing.":e.pointerType==="pen"?(p.pressureSupported?"Pressure-sensitive stylus input detected.":"Stylus connected; this browser did not report pressure for this stroke."):"Mouse input detected.";
+function pointInsidePracticeCanvas(event){
+ const rect=canvas.getBoundingClientRect();
+ return rect.width>0&&rect.height>0&&event.clientX>=rect.left&&event.clientX<=rect.right&&event.clientY>=rect.top&&event.clientY<=rect.bottom;
+}
+function practiceSelectionIsActive(){return $("#dmSelectRegion")?.getAttribute("aria-pressed")==="true"}
+function setPracticeInputStatus(message){const status=$("#pencilStatus");if(status)status.textContent=message}
+function onGuidedPointerDown(e){
+ if(!pointInsidePracticeCanvas(e)||practiceSelectionIsActive())return;
+ if(e.pointerType==="mouse"&&e.button!==0)return;
+ e.preventDefault();e.stopPropagation();
+ if(activePointerId!==null)return;
+ activePointerId=e.pointerId;
+ try{canvas.setPointerCapture(e.pointerId)}catch(error){console.warn("Guided canvas pointer capture unavailable",error)}
+ if(e.pointerType==="pen"&&(e.button===5||(e.buttons&32))){
+  tool="eraser";
+  $("[data-tool]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.tool==="eraser")));
+  setPracticeInputStatus("Stylus eraser input received · Drawing on the guided canvas.");
+ }
+ const p=canvasPoint(e);
+ active={tool,color:$("#ink").value,size:+$("#size").value,pointerType:e.pointerType||"unknown",pressureEnabled:p.pressureSupported,brush:window.DrawMasterBrushPreset?.name||"ink",smoothing:window.DrawMasterBrushPreset?.smoothing??.25,opacity:window.DrawMasterBrushPreset?.opacity??1,points:[p]};
+ strokes.push(active);
+ const label=e.pointerType==="touch"?"Finger":e.pointerType==="pen"?"Stylus":e.pointerType==="mouse"?"Mouse":"Pointer";
+ setPracticeInputStatus(label+" input received · Stroke started.");
  redraw();saveDrawing();
-},{passive:false});
-canvas.addEventListener("pointermove",e=>{
- if(!active||e.pointerId!==activePointerId)return;e.preventDefault();const events=typeof e.getCoalescedEvents==="function"?e.getCoalescedEvents():[e];for(const item of events){const p=canvasPoint(item);if(active.pointerType!=="pen"||!p.pressureSupported)p.width=active.size;active.points.push(p);}redraw();saveDrawing();
-},{passive:false});
-const endCanvasStroke=e=>{if(e.pointerId!==activePointerId)return;if(active){active=null;saveDrawing()}activePointerId=null;};
-["pointerup","pointercancel","lostpointercapture"].forEach(ev=>canvas.addEventListener(ev,endCanvasStroke));
+}
+function onGuidedPointerMove(e){
+ if(!active||e.pointerId!==activePointerId)return;
+ e.preventDefault();e.stopPropagation();
+ const coalesced=typeof e.getCoalescedEvents==="function"?e.getCoalescedEvents():null;
+ const events=coalesced&&coalesced.length?coalesced:[e];
+ for(const item of events){
+  const p=canvasPoint(item);
+  if(active.pointerType!=="pen"||!p.pressureSupported)p.width=active.size;
+  active.points.push(p);
+ }
+ redraw();saveDrawing();
+}
+function onGuidedPointerEnd(e){
+ if(e.pointerId!==activePointerId)return;
+ e.preventDefault();e.stopPropagation();
+ const label=active?.pointerType==="touch"?"Finger":active?.pointerType==="pen"?"Stylus":active?.pointerType==="mouse"?"Mouse":"Pointer";
+ const pointCount=active?.points?.length||0;
+ if(active){active=null;saveDrawing()}
+ activePointerId=null;
+ setPracticeInputStatus(label+" stroke saved · "+pointCount+" point(s).");
+}
+document.addEventListener("pointerdown",onGuidedPointerDown,{capture:true,passive:false});
+document.addEventListener("pointermove",onGuidedPointerMove,{capture:true,passive:false});
+["pointerup","pointercancel","lostpointercapture"].forEach(name=>document.addEventListener(name,onGuidedPointerEnd,{capture:true,passive:false}));
 $$("[data-tool]").forEach(b=>b.onclick=()=>{tool=b.dataset.tool;$$("[data-tool]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));const status=$("#pencilStatus");if(status)status.textContent=tool==="eraser"?"Eraser selected":"Pen selected"});$("#undo").onclick=()=>{strokes.pop();redraw();saveDrawing()};$("#clear").onclick=()=>{strokes=[];redraw();saveDrawing()};
 $("#check").onclick=()=>{const count=strokes.reduce((n,s)=>n+s.points.length,0);$("#feedback").textContent=count<4?"Add a few strokes first.":"Practice activity detected. Compare your drawing with the guide; this is not an AI accuracy score."};
 function finish(){const newlyCompleted=!state.done.includes(current.id);if(newlyCompleted)state.done.push(current.id);save();if(newlyCompleted&&window.DrawMasterAcademyBridge?.lessonCompleted)window.DrawMasterAcademyBridge.lessonCompleted(current.id);view("home")}
