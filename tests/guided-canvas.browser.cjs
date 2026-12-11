@@ -115,9 +115,21 @@ test("guided practice canvas accepts a real touch pointer tap and drag", async (
     serviceWorkers: "block"
   });
   const { page, errors } = await openGuidedLesson(context);
+  await page.locator("#canvas").scrollIntoViewIfNeeded();
   const box = await page.locator("#canvas").boundingBox();
   assert.ok(box && box.width > 100 && box.height > 100, "mobile practice canvas must be visible");
+  const viewport = await page.evaluate(() => ({ width: innerWidth, height: innerHeight }));
+  assert.ok(box.y < viewport.height, "touch test point must be inside the mobile viewport");
 
+  await page.evaluate(() => {
+    window.__dmPointerEvents = [];
+    for (const type of ["pointerdown", "pointermove", "pointerup", "pointercancel", "touchstart", "touchmove", "touchend"]) {
+      document.addEventListener(type, event => window.__dmPointerEvents.push({
+        type, pointerType: event.pointerType, target: event.target?.id || event.target?.className || event.target?.tagName,
+        x: event.clientX, y: event.clientY
+      }), true);
+    }
+  });
   const cdp = await context.newCDPSession(page);
   const x = box.x + box.width * 0.22;
   const y = box.y + box.height * 0.22;
@@ -135,11 +147,17 @@ test("guided practice canvas accepts a real touch pointer tap and drag", async (
   });
   await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
 
-  await page.waitForFunction(() => /Finger stroke saved/.test(document.querySelector("#pencilStatus").textContent));
+  await page.waitForTimeout(250);
   const result = await page.evaluate(() => {
     const keys = Object.keys(localStorage).filter(key => key.startsWith("dm-drawing-"));
-    return { status: document.querySelector("#pencilStatus").textContent, saved: keys.map(key => JSON.parse(localStorage.getItem(key) || "[]")) };
+    return {
+      status: document.querySelector("#pencilStatus").textContent,
+      events: window.__dmPointerEvents,
+      saved: keys.map(key => JSON.parse(localStorage.getItem(key) || "[]"))
+    };
   });
+  assert.match(result.status, /Finger stroke saved/,
+    "touch events should finish the practice stroke; diagnostics: " + JSON.stringify({ status: result.status, events: result.events }));
   assert.ok(result.saved.some(strokes => strokes.length > 0 && strokes[0].points.length >= 2),
     "touch drag must save multiple points");
   assert.ok(await countPaintedPixels(page) > 0, "touch stroke must appear on the canvas");
