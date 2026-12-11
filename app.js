@@ -84,11 +84,35 @@ function onGuidedPointerEnd(e){
  activePointerId=null;
  setPracticeInputStatus(label+" stroke saved · "+pointCount+" point(s).");
 }
-// Keep drawing input on the practice surface. Studio's canvas capture handlers
-// (layer selection and transform) must run before these bubble-phase handlers.
+// Primary input path: the canvas handles its own events after Studio's capture
+// handlers have selected the active layer or consumed selection-mode gestures.
 canvas.addEventListener("pointerdown",onGuidedPointerDown,{passive:false});
 canvas.addEventListener("pointermove",onGuidedPointerMove,{passive:false});
 ["pointerup","pointercancel","lostpointercapture"].forEach(name=>canvas.addEventListener(name,onGuidedPointerEnd,{passive:false}));
+
+// Defensive hit-test fallback: if a browser or injected overlay retargets a
+// press inside the canvas rectangle to a sibling element, route that pointer
+// sequence to the same drawing handlers. Do not intercept ordinary canvas
+// events, toolbar clicks, or gestures outside the canvas.
+function eventTargetsPracticeCanvas(e){
+ return e.target===canvas||(typeof e.composedPath==="function"&&e.composedPath().includes(canvas));
+}
+function pointIsInsidePracticeCanvas(e){
+ const r=canvas.getBoundingClientRect();
+ return e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom;
+}
+document.addEventListener("pointerdown",e=>{
+ if(eventTargetsPracticeCanvas(e)||!pointIsInsidePracticeCanvas(e))return;
+ onGuidedPointerDown(e);
+},{capture:true,passive:false});
+document.addEventListener("pointermove",e=>{
+ if(!eventTargetsPracticeCanvas(e)&&activePointerId===e.pointerId)onGuidedPointerMove(e);
+},{capture:true,passive:false});
+["pointerup","pointercancel","lostpointercapture"].forEach(name=>{
+ document.addEventListener(name,e=>{
+  if(!eventTargetsPracticeCanvas(e)&&activePointerId===e.pointerId)onGuidedPointerEnd(e);
+ },{capture:true,passive:false});
+});
 $$("[data-tool]").forEach(b=>b.onclick=()=>{tool=b.dataset.tool;$$("[data-tool]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));const status=$("#pencilStatus");if(status)status.textContent=tool==="eraser"?"Eraser selected":"Pen selected"});$("#undo").onclick=()=>{strokes.pop();redraw();saveDrawing()};$("#clear").onclick=()=>{strokes=[];redraw();saveDrawing()};
 $("#check").onclick=()=>{const count=strokes.reduce((n,s)=>n+s.points.length,0);$("#feedback").textContent=count<4?"Add a few strokes first.":"Practice activity detected. Compare your drawing with the guide; this is not an AI accuracy score."};
 function finish(){const newlyCompleted=!state.done.includes(current.id);if(newlyCompleted)state.done.push(current.id);save();if(newlyCompleted&&window.DrawMasterAcademyBridge?.lessonCompleted)window.DrawMasterAcademyBridge.lessonCompleted(current.id);view("home")}
