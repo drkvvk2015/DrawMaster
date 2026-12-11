@@ -42,16 +42,12 @@ function loadDrawing(){try{strokes=JSON.parse(localStorage.getItem("dm-drawing-"
 let active=null;
 function canvasPoint(e){const r=canvas.getBoundingClientRect(),pressure=Number.isFinite(e.pressure)?e.pressure:0;const supported=e.pointerType==="pen"&&pressure>0;return{x:(e.clientX-r.left)*canvas.width/r.width,y:(e.clientY-r.top)*canvas.height/r.height,pressure:supported?pressure:.5,width:supported?Math.max(1,(+$("#size").value)*(.28+pressure*1.45)):+$("#size").value,time:Number(e.timeStamp)||Date.now(),tiltX:Number(e.tiltX)||0,tiltY:Number(e.tiltY)||0,pressureSupported:supported};}
 let activePointerId=null;
-function pointInsidePracticeCanvas(event){
- const rect=canvas.getBoundingClientRect();
- return rect.width>0&&rect.height>0&&event.clientX>=rect.left&&event.clientX<=rect.right&&event.clientY>=rect.top&&event.clientY<=rect.bottom;
-}
 function practiceSelectionIsActive(){return $("#dmSelectRegion")?.getAttribute("aria-pressed")==="true"}
 function setPracticeInputStatus(message){const status=$("#pencilStatus");if(status)status.textContent=message}
 function onGuidedPointerDown(e){
- if(!pointInsidePracticeCanvas(e)||practiceSelectionIsActive())return;
+ if(practiceSelectionIsActive())return;
  if(e.pointerType==="mouse"&&e.button!==0)return;
- e.preventDefault();e.stopPropagation();
+ e.preventDefault();
  if(activePointerId!==null)return;
  activePointerId=e.pointerId;
  try{canvas.setPointerCapture(e.pointerId)}catch(error){console.warn("Guided canvas pointer capture unavailable",error)}
@@ -69,7 +65,7 @@ function onGuidedPointerDown(e){
 }
 function onGuidedPointerMove(e){
  if(!active||e.pointerId!==activePointerId)return;
- e.preventDefault();e.stopPropagation();
+ e.preventDefault();
  const coalesced=typeof e.getCoalescedEvents==="function"?e.getCoalescedEvents():null;
  const events=coalesced&&coalesced.length?coalesced:[e];
  for(const item of events){
@@ -81,16 +77,18 @@ function onGuidedPointerMove(e){
 }
 function onGuidedPointerEnd(e){
  if(e.pointerId!==activePointerId)return;
- e.preventDefault();e.stopPropagation();
+ e.preventDefault();
  const label=active?.pointerType==="touch"?"Finger":active?.pointerType==="pen"?"Stylus":active?.pointerType==="mouse"?"Mouse":"Pointer";
  const pointCount=active?.points?.length||0;
  if(active){active=null;saveDrawing()}
  activePointerId=null;
  setPracticeInputStatus(label+" stroke saved · "+pointCount+" point(s).");
 }
-document.addEventListener("pointerdown",onGuidedPointerDown,{capture:true,passive:false});
-document.addEventListener("pointermove",onGuidedPointerMove,{capture:true,passive:false});
-["pointerup","pointercancel","lostpointercapture"].forEach(name=>document.addEventListener(name,onGuidedPointerEnd,{capture:true,passive:false}));
+// Keep drawing input on the practice surface. Studio's canvas capture handlers
+// (layer selection and transform) must run before these bubble-phase handlers.
+canvas.addEventListener("pointerdown",onGuidedPointerDown,{passive:false});
+canvas.addEventListener("pointermove",onGuidedPointerMove,{passive:false});
+["pointerup","pointercancel","lostpointercapture"].forEach(name=>canvas.addEventListener(name,onGuidedPointerEnd,{passive:false}));
 $$("[data-tool]").forEach(b=>b.onclick=()=>{tool=b.dataset.tool;$$("[data-tool]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));const status=$("#pencilStatus");if(status)status.textContent=tool==="eraser"?"Eraser selected":"Pen selected"});$("#undo").onclick=()=>{strokes.pop();redraw();saveDrawing()};$("#clear").onclick=()=>{strokes=[];redraw();saveDrawing()};
 $("#check").onclick=()=>{const count=strokes.reduce((n,s)=>n+s.points.length,0);$("#feedback").textContent=count<4?"Add a few strokes first.":"Practice activity detected. Compare your drawing with the guide; this is not an AI accuracy score."};
 function finish(){const newlyCompleted=!state.done.includes(current.id);if(newlyCompleted)state.done.push(current.id);save();if(newlyCompleted&&window.DrawMasterAcademyBridge?.lessonCompleted)window.DrawMasterAcademyBridge.lessonCompleted(current.id);view("home")}
