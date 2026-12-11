@@ -8,7 +8,7 @@
 .instruction{padding:14px;margin-top:10px}
 aside{padding:16px}
 aside h3{margin:0 0 6px}
-aside canvas{height:auto;aspect-ratio:900/650;max-height:72vh}
+aside canvas{height:auto;aspect-ratio:900/650;max-height:72vh;touch-action:none;pointer-events:auto}
 @media(max-width:760px){
   .lesson-grid{grid-template-columns:minmax(0,1fr)}
   .lesson-grid>aside{order:1}
