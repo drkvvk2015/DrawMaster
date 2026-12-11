@@ -1,0 +1,149 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const http = require("node:http");
+const path = require("node:path");
+const { chromium } = require("playwright");
+
+const root = path.resolve(__dirname, "..");
+const mime = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "application/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".webmanifest": "application/manifest+json",
+  ".json": "application/json"
+};
+
+let server;
+let browser;
+let origin;
+
+test.before(async () => {
+  server = http.createServer((request, response) => {
+    const pathname = decodeURIComponent(new URL(request.url, "http://localhost").pathname);
+    const file = path.resolve(root, "." + (pathname === "/" ? "/index.html" : pathname));
+    if (file !== root && !file.startsWith(root + path.sep)) {
+      response.writeHead(403).end("Forbidden");
+      return;
+    }
+    fs.readFile(file, (error, data) => {
+      if (error) {
+        response.writeHead(404).end("Not found");
+        return;
+      }
+      response.writeHead(200, { "content-type": mime[path.extname(file)] || "application/octet-stream" });
+      response.end(data);
+    });
+  });
+  await new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  origin = "http://127.0.0.1:" + server.address().port;
+  browser = await chromium.launch({ headless: true, args: ["--no-sandbox"] });
+});
+
+test.after(async () => {
+  await browser?.close();
+  if (server) await new Promise(resolve => server.close(resolve));
+});
+
+async function openGuidedLesson(context) {
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  await page.goto(origin, { waitUntil: "load" });
+  await page.evaluate(() => {
+    localStorage.clear();
+    current = lessons[0];
+    step = 0;
+    view("lesson");
+    loadDrawing();
+    renderLesson();
+  });
+  await page.waitForFunction(() => {
+    const canvas = document.querySelector("#canvas");
+    const rect = canvas?.getBoundingClientRect();
+    return !document.querySelector("#lesson").hidden && rect && rect.width > 0 && rect.height > 0;
+  });
+  return { page, errors };
+}
+
+async function countPaintedPixels(page) {
+  return page.locator("#canvas").evaluate(canvas => {
+    const pixels = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height).data;
+    let count = 0;
+    for (let i = 0; i < pixels.length; i += 4) {
+      if (pixels[i] < 245 || pixels[i + 1] < 245 || pixels[i + 2] < 245) count++;
+    }
+    return count;
+  });
+}
+
+test("guided practice canvas records and renders a mouse stroke", async () => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: "block" });
+  const { page, errors } = await openGuidedLesson(context);
+  const box = await page.locator("#canvas").boundingBox();
+  assert.ok(box && box.width > 100 && box.height > 100, "practice canvas must have a visible hit area");
+
+  await page.mouse.move(box.x + box.width * 0.2, box.y + box.height * 0.2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.45, box.y + box.height * 0.38, { steps: 8 });
+  await page.mouse.up();
+
+  await page.waitForFunction(() => /Mouse stroke saved/.test(document.querySelector("#pencilStatus").textContent));
+  const result = await page.evaluate(() => {
+    const keys = Object.keys(localStorage).filter(key => key.startsWith("dm-drawing-"));
+    return { keys, saved: keys.map(key => JSON.parse(localStorage.getItem(key) || "[]")) };
+  });
+  assert.ok(result.keys.length > 0, "drawing data must be persisted");
+  assert.ok(result.saved.some(strokes => strokes.length > 0 && strokes[0].points.length >= 2),
+    "at least two pointer samples must be saved");
+  assert.ok(await countPaintedPixels(page) > 0, "the canvas compositor must render non-white pixels");
+  assert.deepEqual(errors, [], "browser must not throw runtime errors");
+
+  await context.close();
+});
+
+test("guided practice canvas accepts a real touch pointer tap and drag", async () => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 2,
+    isMobile: true,
+    hasTouch: true,
+    serviceWorkers: "block"
+  });
+  const { page, errors } = await openGuidedLesson(context);
+  const box = await page.locator("#canvas").boundingBox();
+  assert.ok(box && box.width > 100 && box.height > 100, "mobile practice canvas must be visible");
+
+  const cdp = await context.newCDPSession(page);
+  const x = box.x + box.width * 0.22;
+  const y = box.y + box.height * 0.22;
+  await cdp.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: [{ x, y, radiusX: 3, radiusY: 3, force: 1 }]
+  });
+  await cdp.send("Input.dispatchTouchEvent", {
+    type: "touchMove",
+    touchPoints: [{ x: x + 35, y: y + 28, radiusX: 3, radiusY: 3, force: 1 }]
+  });
+  await cdp.send("Input.dispatchTouchEvent", {
+    type: "touchMove",
+    touchPoints: [{ x: x + 70, y: y + 52, radiusX: 3, radiusY: 3, force: 1 }]
+  });
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+
+  await page.waitForFunction(() => /Finger stroke saved/.test(document.querySelector("#pencilStatus").textContent));
+  const result = await page.evaluate(() => {
+    const keys = Object.keys(localStorage).filter(key => key.startsWith("dm-drawing-"));
+    return { status: document.querySelector("#pencilStatus").textContent, saved: keys.map(key => JSON.parse(localStorage.getItem(key) || "[]")) };
+  });
+  assert.ok(result.saved.some(strokes => strokes.length > 0 && strokes[0].points.length >= 2),
+    "touch drag must save multiple points");
+  assert.ok(await countPaintedPixels(page) > 0, "touch stroke must appear on the canvas");
+  assert.deepEqual(errors, [], "mobile browser must not throw runtime errors");
+
+  await context.close();
+});
