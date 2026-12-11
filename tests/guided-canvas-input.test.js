@@ -19,7 +19,9 @@ test("guided canvas owns pointer input without swallowing Studio canvas events",
   assert.match(app, /canvas\.setPointerCapture\(e\.pointerId\)/);
   assert.match(app, /practiceSelectionIsActive\(\)/);
   assert.match(app, /e\.getCoalescedEvents/);
-  assert.doesNotMatch(app, /document\.addEventListener\("pointer(?:down|move|up|cancel|lostpointercapture)"/);
+  assert.match(app, /document\.addEventListener\("pointerdown",e=>\{/);
+  assert.match(app, /pointIsInsidePracticeCanvas\(e\)/);
+  assert.match(app, /eventTargetsPracticeCanvas\(e\)/);
   const handlers = app.slice(app.indexOf("function onGuidedPointerDown"), app.indexOf('$(\"[data-tool]\")'));
   assert.doesNotMatch(handlers, /stopPropagation\(|stopImmediatePropagation\(/);
   assert.match(app, /\(e\.clientX-r\.left\)\*canvas\.width\/r\.width/);
