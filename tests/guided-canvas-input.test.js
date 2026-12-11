@@ -8,18 +8,22 @@ test("guided canvas uses the NodeList helper for all tool buttons", () => {
   assert.doesNotMatch(app, /(?<!\$)\$\(["']\[data-tool\]["']\)\.forEach/);
 });
 
-test("guided canvas routes touch and stylus pointers from document capture", () => {
+test("guided canvas owns pointer input without swallowing Studio canvas events", () => {
   const app = fs.readFileSync("app.js", "utf8");
-  for (const eventName of ["pointerdown", "pointermove", "pointerup", "pointercancel", "lostpointercapture"]) {
+  for (const eventName of ["pointerup", "pointercancel", "lostpointercapture"]) {
     assert.ok(app.includes('"' + eventName + '"'), "missing " + eventName);
   }
-  assert.match(app, /document\.addEventListener\("pointerdown",onGuidedPointerDown,\{capture:true,passive:false\}\)/);
-  assert.match(app, /document\.addEventListener\("pointermove",onGuidedPointerMove,\{capture:true,passive:false\}\)/);
-  assert.match(app, /pointInsidePracticeCanvas\(e\)/);
+  assert.match(app, /canvas\.addEventListener\("pointerdown",onGuidedPointerDown,\{passive:false\}\)/);
+  assert.match(app, /canvas\.addEventListener\("pointermove",onGuidedPointerMove,\{passive:false\}\)/);
+  assert.match(app, /\["pointerup","pointercancel","lostpointercapture"\]\.forEach\(name=>canvas\.addEventListener\(name,onGuidedPointerEnd,\{passive:false\}\)\)/);
   assert.match(app, /canvas\.setPointerCapture\(e\.pointerId\)/);
   assert.match(app, /practiceSelectionIsActive\(\)/);
   assert.match(app, /e\.getCoalescedEvents/);
-  assert.doesNotMatch(app, /canvas\.addEventListener\("pointerdown"/);
+  assert.doesNotMatch(app, /document\.addEventListener\("pointer(?:down|move|up|cancel|lostpointercapture)"/);
+  const handlers = app.slice(app.indexOf("function onGuidedPointerDown"), app.indexOf('$(\"[data-tool]\")'));
+  assert.doesNotMatch(handlers, /stopPropagation\(|stopImmediatePropagation\(/);
+  assert.match(app, /\(e\.clientX-r\.left\)\*canvas\.width\/r\.width/);
+  assert.match(app, /\(e\.clientY-r\.top\)\*canvas\.height\/r\.height/);
 });
 
 test("guided canvas retains pressure and tilt metadata for pen input", () => {
