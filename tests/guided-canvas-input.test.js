@@ -5,7 +5,7 @@ const fs = require("node:fs");
 test("guided canvas uses the NodeList helper for all tool buttons", () => {
   const app = fs.readFileSync("app.js", "utf8");
   assert.match(app, /\$\$\(["']\[data-tool\]["']\)\.forEach/);
-  assert.doesNotMatch(app, /\$\(["']\[data-tool\]["']\)\.forEach/);
+  assert.doesNotMatch(app, /(?<!\$)\$\(["']\[data-tool\]["']\)\.forEach/);
 });
 
 test("guided canvas captures touch and stylus pointers and ends cancelled strokes", () => {
