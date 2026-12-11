@@ -38,6 +38,12 @@ jobs:
           node --check app.js
           node --check sw.js
           python -m json.tool manifest.webmanifest > /dev/null
+      - name: Install browser test dependencies
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Run guided-canvas browser regression tests
+        run: npm run test:e2e -- --reporter=line
       - name: Upload static website
         uses: actions/upload-pages-artifact@v4
         with:
