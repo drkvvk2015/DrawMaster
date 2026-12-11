@@ -57,7 +57,7 @@ function onGuidedPointerDown(e){
  try{canvas.setPointerCapture(e.pointerId)}catch(error){console.warn("Guided canvas pointer capture unavailable",error)}
  if(e.pointerType==="pen"&&(e.button===5||(e.buttons&32))){
   tool="eraser";
-  $("[data-tool]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.tool==="eraser")));
+  $$("[data-tool]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.tool==="eraser")));
   setPracticeInputStatus("Stylus eraser input received · Drawing on the guided canvas.");
  }
  const p=canvasPoint(e);
