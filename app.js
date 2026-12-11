@@ -24,13 +24,37 @@ function home(){const grouped=lessons.map(l=>{const done=state.done.includes(l.i
 function open(l){current=l;step=0;view("lesson");loadDrawing();renderLesson()}
 function renderLesson(){const s=current.steps[step];$("#meta").textContent="LEVEL "+current.level+" · "+current.track.toUpperCase();$("#lessonTitle").textContent=current.title;$("#lessonDesc").textContent=current.desc;$("#stepCount").textContent="Step "+(step+1)+" / "+current.steps.length;$("#stepName").textContent=s[0];$("#stepTitle").textContent=s[0];$("#instruction").textContent=s[1];$("#guide").innerHTML=`<svg viewBox="0 0 360 350"><g>${s[2]}</g></svg>`;$("#prev").disabled=step===0;$("#next").textContent=step===current.steps.length-1?"Finish lesson ✓":"Next step →";$("#feedback").textContent="Your work stays on this device."}
 const canvas=$("#canvas"),ctx=canvas.getContext("2d");
-function redraw(){ctx.clearRect(0,0,canvas.width,canvas.height);ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);for(const s of strokes){ctx.beginPath();ctx.strokeStyle=s.color;ctx.lineWidth=s.size;ctx.lineCap="round";ctx.lineJoin="round";ctx.globalCompositeOperation=s.tool==="eraser"?"destination-out":"source-over";s.points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke()}ctx.globalCompositeOperation="source-over"}
+function redraw(){ctx.clearRect(0,0,canvas.width,canvas.height);ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);for(const s of strokes){ctx.beginPath();ctx.strokeStyle=s.color;ctx.fillStyle=s.color;ctx.lineWidth=s.size;ctx.lineCap="round";ctx.lineJoin="round";ctx.globalCompositeOperation=s.tool==="eraser"?"destination-out":"source-over";if(s.points.length===1){const p=s.points[0],radius=Math.max(1,s.size/2);ctx.arc(p.x,p.y,radius,0,Math.PI*2);ctx.fill()}else{s.points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke()}}ctx.globalCompositeOperation="source-over"}
 function saveDrawing(){try{localStorage.setItem("dm-drawing-"+current.id,JSON.stringify(strokes));return true}catch(e){console.warn("DrawMaster could not save drawing",e);$("#feedback").textContent="Storage is full or unavailable. Export or clear older browser data before continuing.";return false}}
 function loadDrawing(){try{strokes=JSON.parse(localStorage.getItem("dm-drawing-"+current.id)||"[]")}catch{strokes=[]}redraw()}
-let active=null;canvas.addEventListener("pointerdown",e=>{if(e.pointerType==="pen"&&(e.button===5||(e.buttons&32))){tool="eraser";$("[data-tool]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.tool==="eraser")));const status=$("#pencilStatus");if(status)status.textContent="Apple Pencil eraser detected";}canvas.setPointerCapture(e.pointerId);const r=canvas.getBoundingClientRect(),p={x:(e.clientX-r.left)*canvas.width/r.width,y:(e.clientY-r.top)*canvas.height/r.height,pressure:e.pressure||.5};active={tool,color:$("#ink").value,size:+$("#size").value,points:[p]};strokes.push(active)});
-canvas.addEventListener("pointermove",e=>{if(!active)return;const r=canvas.getBoundingClientRect();active.points.push({x:(e.clientX-r.left)*canvas.width/r.width,y:(e.clientY-r.top)*canvas.height/r.height,pressure:e.pressure||.5});redraw();saveDrawing()});
-["pointerup","pointercancel","lostpointercapture"].forEach(ev=>canvas.addEventListener(ev,()=>{active=null;saveDrawing()}));
-$("[data-tool]").forEach(b=>b.onclick=()=>{tool=b.dataset.tool;$("[data-tool]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));const status=$("#pencilStatus");if(status)status.textContent=tool==="eraser"?"Eraser selected":"Pen selected"});$("#undo").onclick=()=>{strokes.pop();redraw();saveDrawing()};$("#clear").onclick=()=>{strokes=[];redraw();saveDrawing()};
+let active=null,activePointerId=null;
+function pointFromClient(clientX,clientY){const r=canvas.getBoundingClientRect();if(!r.width||!r.height)return null;return{x:(clientX-r.left)*canvas.width/r.width,y:(clientY-r.top)*canvas.height/r.height}}
+function beginStroke({clientX,clientY,pointerType,pointerId,pressure=0,button=0,buttons=1}){
+ if(pointerType==="pen"&&(button===5||(buttons&32))){tool="eraser";$$("[data-tool]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.tool==="eraser")));const status=$("#pencilStatus");if(status)status.textContent="Apple Pencil eraser detected";}
+ const p=pointFromClient(clientX,clientY);if(!p)return;
+ active={tool,color:$("#ink").value,size:+$("#size").value,points:[{...p,pressure:pressure||.5}]};activePointerId=pointerId??"touch-fallback";strokes.push(active);redraw();saveDrawing();
+}
+function extendStroke({clientX,clientY,pointerId,pressure=0}){
+ if(!active)return;
+ if(pointerId!=null&&activePointerId!==null&&pointerId!==activePointerId)return;
+ const p=pointFromClient(clientX,clientY);if(!p)return;
+ active.points.push({...p,pressure:pressure||.5});redraw();saveDrawing();
+}
+function endStroke(pointerId){
+ if(!active)return;
+ if(pointerId!=null&&activePointerId!==null&&pointerId!==activePointerId)return;
+ active=null;activePointerId=null;saveDrawing();
+}
+canvas.style.touchAction="none";
+canvas.addEventListener("pointerdown",e=>{e.preventDefault();beginStroke(e);try{if(canvas.setPointerCapture)e.pointerId!=null&&canvas.setPointerCapture(e.pointerId)}catch(err){console.warn("Pointer capture unavailable for this pointer",err?.message||err)}});
+canvas.addEventListener("pointermove",e=>{e.preventDefault();extendStroke(e)});
+["pointerup","pointercancel","lostpointercapture"].forEach(ev=>canvas.addEventListener(ev,e=>{if(e?.cancelable)e.preventDefault();endStroke(e?.pointerId)}));
+if(!window.PointerEvent){
+ canvas.addEventListener("touchstart",e=>{const t=e.changedTouches[0];if(!t)return;e.preventDefault();beginStroke({clientX:t.clientX,clientY:t.clientY,pointerType:"touch",pointerId:t.identifier,pressure:.5})},{passive:false});
+ canvas.addEventListener("touchmove",e=>{const t=[...e.changedTouches].find(x=>x.identifier===activePointerId)||e.changedTouches[0];if(!t)return;e.preventDefault();extendStroke({clientX:t.clientX,clientY:t.clientY,pointerId:t.identifier,pressure:.5})},{passive:false});
+ ["touchend","touchcancel"].forEach(ev=>canvas.addEventListener(ev,e=>{const t=e.changedTouches[0];e.preventDefault();endStroke(t?.identifier)},{passive:false}));
+}
+$$("[data-tool]").forEach(b=>b.onclick=()=>{tool=b.dataset.tool;$$("[data-tool]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));const status=$("#pencilStatus");if(status)status.textContent=tool==="eraser"?"Eraser selected":"Pen selected"});$("#undo").onclick=()=>{strokes.pop();redraw();saveDrawing()};$("#clear").onclick=()=>{strokes=[];redraw();saveDrawing()};
 $("#check").onclick=()=>{const count=strokes.reduce((n,s)=>n+s.points.length,0);$("#feedback").textContent=count<4?"Add a few strokes first.":"Practice activity detected. Compare your drawing with the guide; this is not an AI accuracy score."};
 function finish(){if(!state.done.includes(current.id))state.done.push(current.id);save();view("home")}
 $("#prev").onclick=()=>{step=Math.max(0,step-1);renderLesson()};$("#next").onclick=()=>step<current.steps.length-1?(step++,renderLesson()):finish();$("#continue").onclick=()=>open(lessons.find(l=>!state.done.includes(l.id))||lessons[0]);$$("[data-home]").forEach(b=>b.onclick=()=>view("home"));
