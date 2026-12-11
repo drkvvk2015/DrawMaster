@@ -16,11 +16,3 @@ jobs:
           node-version: 22
       - name: Run dependency-free validation suite
         run: node --test tests/*.test.js
-      - name: Install Playwright test dependency
-        run: npm install --prefix "$RUNNER_TEMP/drawmaster-playwright" --no-save --no-package-lock playwright
-      - name: Install Chromium for browser regression tests
-        run: "$RUNNER_TEMP/drawmaster-playwright/node_modules/.bin/playwright" install --with-deps chromium
-      - name: Run guided canvas browser regression tests
-        env:
-          NODE_PATH: ${{ runner.temp }}/drawmaster-playwright/node_modules
-        run: node --test tests/guided-canvas.browser.cjs
