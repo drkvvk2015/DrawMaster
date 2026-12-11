@@ -44,7 +44,7 @@ function canvasPoint(e){const r=canvas.getBoundingClientRect(),pressure=Number.i
 let activePointerId=null;
 canvas.addEventListener("pointerdown",e=>{
  if(e.pointerType==="mouse"&&e.button!==0)return;e.preventDefault();
- if(e.pointerType==="pen"&&(e.button===5||(e.buttons&32))){tool="eraser";$("[data-tool]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.tool==="eraser")));const status=$("#pencilStatus");if(status)status.textContent="Stylus eraser input detected; on-screen eraser remains available.";}
+ if(e.pointerType==="pen"&&(e.button===5||(e.buttons&32))){tool="eraser";$$("[data-tool]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.tool==="eraser")));const status=$("#pencilStatus");if(status)status.textContent="Stylus eraser input detected; on-screen eraser remains available.";}
  activePointerId=e.pointerId;try{canvas.setPointerCapture(e.pointerId)}catch(error){console.warn("Canvas pointer capture unavailable",error)}
  const p=canvasPoint(e);active={tool,color:$("#ink").value,size:+$("#size").value,pointerType:e.pointerType,pressureEnabled:p.pressureSupported,brush:window.DrawMasterBrushPreset?.name||"ink",smoothing:window.DrawMasterBrushPreset?.smoothing??.25,opacity:window.DrawMasterBrushPreset?.opacity??1,points:[p]};strokes.push(active);
  const status=$("#pencilStatus");if(status)status.textContent=e.pointerType==="touch"?"Finger input detected · Keep drawing.":e.pointerType==="pen"?(p.pressureSupported?"Pressure-sensitive stylus input detected.":"Stylus connected; this browser did not report pressure for this stroke."):"Mouse input detected.";
