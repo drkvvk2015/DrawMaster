@@ -8,14 +8,18 @@ test("guided canvas uses the NodeList helper for all tool buttons", () => {
   assert.doesNotMatch(app, /(?<!\$)\$\(["']\[data-tool\]["']\)\.forEach/);
 });
 
-test("guided canvas captures touch and stylus pointers and ends cancelled strokes", () => {
+test("guided canvas routes touch and stylus pointers from document capture", () => {
   const app = fs.readFileSync("app.js", "utf8");
   for (const eventName of ["pointerdown", "pointermove", "pointerup", "pointercancel", "lostpointercapture"]) {
     assert.ok(app.includes('"' + eventName + '"'), "missing " + eventName);
   }
+  assert.match(app, /document\.addEventListener\("pointerdown",onGuidedPointerDown,\{capture:true,passive:false\}\)/);
+  assert.match(app, /document\.addEventListener\("pointermove",onGuidedPointerMove,\{capture:true,passive:false\}\)/);
+  assert.match(app, /pointInsidePracticeCanvas\(e\)/);
   assert.match(app, /canvas\.setPointerCapture\(e\.pointerId\)/);
-  assert.match(app, /\{passive:false\}/);
+  assert.match(app, /practiceSelectionIsActive\(\)/);
   assert.match(app, /e\.getCoalescedEvents/);
+  assert.doesNotMatch(app, /canvas\.addEventListener\("pointerdown"/);
 });
 
 test("guided canvas retains pressure and tilt metadata for pen input", () => {
@@ -26,7 +30,8 @@ test("guided canvas retains pressure and tilt metadata for pen input", () => {
   assert.match(app, /pressureSupported:supported/);
 });
 
-test("guided canvas CSS allows direct touch drawing without browser gesture interception", () => {
+test("guided canvas wrappers disable browser gestures and decorative overlays are click-through", () => {
   const css = fs.readFileSync("styles.css", "utf8");
-  assert.match(css, /aside canvas[^}]*touch-action:none/);
+  assert.match(css, /#canvas,\.trace-wrap,\.reference-canvas-wrap\{[^}]*touch-action:none/);
+  assert.match(css, /\.trace-layer,\.dm-guides-overlay,\.dm-selection-overlay,#referenceImageLayer\{pointer-events:none!important\}/);
 });
