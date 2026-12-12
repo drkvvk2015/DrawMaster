@@ -24,19 +24,6 @@ function home(){const grouped=lessons.map(l=>{const done=state.done.includes(l.i
 function open(l){current=l;step=0;view("lesson");loadDrawing();renderLesson()}
 function renderLesson(){const s=current.steps[step];$("#meta").textContent="LEVEL "+current.level+" · "+current.track.toUpperCase();$("#lessonTitle").textContent=current.title;$("#lessonDesc").textContent=current.desc;$("#stepCount").textContent="Step "+(step+1)+" / "+current.steps.length;$("#stepName").textContent=s[0];$("#stepTitle").textContent=s[0];$("#instruction").textContent=s[1];$("#guide").innerHTML=`<svg viewBox="0 0 360 350"><g>${s[2]}</g></svg>`;$("#prev").disabled=step===0;$("#next").textContent=step===current.steps.length-1?"Finish lesson ✓":"Next step →";$("#feedback").textContent="Your work stays on this device."}
 const canvas=$("#canvas"),ctx=canvas.getContext("2d");
-window.DrawMasterPracticeCanvasModel={
- getStrokes:()=>strokes,
- addStroke:stroke=>{strokes.push(stroke);redraw();saveDrawing()},
- update:()=>{redraw();saveDrawing()},
- finish:()=>{saveDrawing();window.DrawMasterLayers?.commitGuidedStroke?.()},
- undo:()=>{strokes.pop();redraw();saveDrawing()},
- clear:()=>{strokes=[];redraw();saveDrawing()},
- getTool:()=>tool,
- setTool:value=>{tool=value;$("[data-tool]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.tool===value)))},
- getColor:()=>$("#ink").value,
- getSize:()=>Number($("#size").value),
- getCanvasPoint:e=>canvasPoint(e)
-};
 function redraw(){
  ctx.clearRect(0,0,canvas.width,canvas.height);ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);
  for(const s of strokes){
@@ -54,8 +41,70 @@ function saveDrawing(){try{localStorage.setItem("dm-drawing-"+current.id,JSON.st
 function loadDrawing(){try{strokes=JSON.parse(localStorage.getItem("dm-drawing-"+current.id)||"[]")}catch{strokes=[]}redraw()}
 let active=null;
 function canvasPoint(e){const r=canvas.getBoundingClientRect(),pressure=Number.isFinite(e.pressure)?e.pressure:0;const supported=e.pointerType==="pen"&&pressure>0;return{x:(e.clientX-r.left)*canvas.width/r.width,y:(e.clientY-r.top)*canvas.height/r.height,pressure:supported?pressure:.5,width:supported?Math.max(1,(+$("#size").value)*(.28+pressure*1.45)):+$("#size").value,time:Number(e.timeStamp)||Date.now(),tiltX:Number(e.tiltX)||0,tiltY:Number(e.tiltY)||0,pressureSupported:supported};}
+let activePointerId=null;
 function practiceSelectionIsActive(){return $("#dmSelectRegion")?.getAttribute("aria-pressed")==="true"}
 function setPracticeInputStatus(message){const status=$("#pencilStatus");if(status)status.textContent=message}
+function onGuidedPointerDown(e){
+ if(practiceSelectionIsActive())return;
+ if(e.pointerType==="mouse"&&e.button!==0)return;
+ e.preventDefault();
+ if(activePointerId!==null)return;
+ activePointerId=e.pointerId;
+ try{canvas.setPointerCapture(e.pointerId)}catch(error){console.warn("Guided canvas pointer capture unavailable",error)}
+ if(e.pointerType==="pen"&&(e.button===5||(e.buttons&32))){
+  tool="eraser";
+  $$("[data-tool]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.tool==="eraser")));
+  setPracticeInputStatus("Stylus eraser input received · Drawing on the guided canvas.");
+ }
+ const p=canvasPoint(e);
+ active={tool,color:$("#ink").value,size:+$("#size").value,pointerType:e.pointerType||"unknown",pressureEnabled:p.pressureSupported,brush:window.DrawMasterBrushPreset?.name||"ink",smoothing:window.DrawMasterBrushPreset?.smoothing??.25,opacity:window.DrawMasterBrushPreset?.opacity??1,points:[p]};
+ strokes.push(active);
+ const label=e.pointerType==="touch"?"Finger":e.pointerType==="pen"?"Stylus":e.pointerType==="mouse"?"Mouse":"Pointer";
+ setPracticeInputStatus(label+" input received · Stroke started.");
+ redraw();saveDrawing();
+}
+function onGuidedPointerMove(e){
+ if(!active||e.pointerId!==activePointerId)return;
+ e.preventDefault();
+ const coalesced=typeof e.getCoalescedEvents==="function"?e.getCoalescedEvents():null;
+ const events=coalesced&&coalesced.length?coalesced:[e];
+ for(const item of events){
+  const p=canvasPoint(item);
+  if(active.pointerType!=="pen"||!p.pressureSupported)p.width=active.size;
+  active.points.push(p);
+ }
+ redraw();saveDrawing();
+}
+function onGuidedPointerEnd(e){
+ if(e.pointerId!==activePointerId)return;
+ e.preventDefault();
+ const label=active?.pointerType==="touch"?"Finger":active?.pointerType==="pen"?"Stylus":active?.pointerType==="mouse"?"Mouse":"Pointer";
+ const pointCount=active?.points?.length||0;
+ if(active){active=null;saveDrawing();window.DrawMasterLayers?.commitGuidedStroke?.()}
+ activePointerId=null;
+ setPracticeInputStatus(label+" stroke saved · "+pointCount+" point(s).");
+}
+// One central input controller owns the guided canvas pointer sequence.
+// This runs before canvas-level Studio plugins, so a sibling overlay cannot
+// steal a stroke. Selection mode is deliberately left to the transform tool.
+function pointIsInsidePracticeCanvas(e){
+ const r=canvas.getBoundingClientRect();
+ return e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom;
+}
+document.addEventListener("pointerdown",e=>{
+ if(!pointIsInsidePracticeCanvas(e)||practiceSelectionIsActive())return;
+ if(e.pointerType==="mouse"&&e.button!==0)return;
+ window.DrawMasterLayers?.beginGuidedStroke?.();
+ onGuidedPointerDown(e);
+},{capture:true,passive:false});
+document.addEventListener("pointermove",e=>{
+ if(activePointerId===e.pointerId)onGuidedPointerMove(e);
+},{capture:true,passive:false});
+["pointerup","pointercancel","lostpointercapture"].forEach(name=>{
+ document.addEventListener(name,e=>{
+  if(activePointerId===e.pointerId)onGuidedPointerEnd(e);
+ },{capture:true,passive:false});
+});
 $$("[data-tool]").forEach(b=>b.onclick=()=>{tool=b.dataset.tool;$$("[data-tool]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));const status=$("#pencilStatus");if(status)status.textContent=tool==="eraser"?"Eraser selected":"Pen selected"});$("#undo").onclick=()=>{strokes.pop();redraw();saveDrawing()};$("#clear").onclick=()=>{strokes=[];redraw();saveDrawing()};
 $("#check").onclick=()=>{const count=strokes.reduce((n,s)=>n+s.points.length,0);$("#feedback").textContent=count<4?"Add a few strokes first.":"Practice activity detected. Compare your drawing with the guide; this is not an AI accuracy score."};
 function finish(){const newlyCompleted=!state.done.includes(current.id);if(newlyCompleted)state.done.push(current.id);save();if(newlyCompleted&&window.DrawMasterAcademyBridge?.lessonCompleted)window.DrawMasterAcademyBridge.lessonCompleted(current.id);view("home")}
