@@ -1,5 +1,5 @@
 {
   "framework": null,
   "buildCommand": "bash scripts/build-procraft-wasm.sh",
-  "outputDirectory": "."
+  "outputDirectory": "dist"
 }
