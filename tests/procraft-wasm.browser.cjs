@@ -160,3 +160,49 @@ test("ProCraft WASM draws and persists a finger stroke on a mobile viewport", as
   assert.deepEqual(errors, []);
   await context.close();
 });
+
+test("selection mode announces that drawing is paused and restores drawing when switched off", async () => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: "block" });
+  const { page, errors } = await openLesson(context);
+  const select = page.locator("#dmSelectRegion");
+  await select.waitFor({ state: "visible" });
+  await select.click();
+  assert.equal(await select.getAttribute("aria-pressed"), "true");
+  const box = await page.locator("#canvas").boundingBox();
+  await page.mouse.click(box.x + box.width * 0.3, box.y + box.height * 0.3);
+  await page.waitForFunction(() => /Selection mode is active/.test(document.querySelector("#pencilStatus").textContent));
+  await select.click();
+  assert.equal(await select.getAttribute("aria-pressed"), "false");
+  await page.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.3);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.45, { steps: 5 });
+  await page.mouse.up();
+  await page.waitForFunction(() => /Mouse stroke saved/.test(document.querySelector("#pencilStatus").textContent));
+  const result = await inspectProCraftStroke(page);
+  assert.ok(result.stroke || result.painted > 0, "drawing must resume when selection mode is off");
+  assert.match(result.inputDiagnostic, /stroke ended/);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("window blur releases a stuck pointer lock and the next stroke can start", async () => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: "block" });
+  const { page, errors } = await openLesson(context);
+  const box = await page.locator("#canvas").boundingBox();
+  await page.mouse.move(box.x + box.width * 0.2, box.y + box.height * 0.2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.4, box.y + box.height * 0.35, { steps: 4 });
+  await page.evaluate(() => window.dispatchEvent(new Event("blur")));
+  await page.waitForFunction(() => /Window lost focus/.test(document.querySelector("#guidedInputDebug").textContent));
+  await page.mouse.up();
+  await page.mouse.move(box.x + box.width * 0.25, box.y + box.height * 0.6);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.55, box.y + box.height * 0.65, { steps: 5 });
+  await page.mouse.up();
+  await page.waitForFunction(() => /Mouse stroke saved/.test(document.querySelector("#pencilStatus").textContent));
+  const count = await page.evaluate(() => window.DrawMasterLayers.getDocument().layers.reduce((sum, layer) => sum + layer.strokes.length, 0));
+  assert.ok(count >= 2, "partial stroke should be retained and a new stroke should be accepted");
+  assert.match(await page.locator("#guidedInputDebug").textContent(), /stroke ended/);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
