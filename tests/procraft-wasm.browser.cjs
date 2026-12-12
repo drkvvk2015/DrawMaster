@@ -75,7 +75,7 @@ async function openLesson(context) {
 
 async function inspectProCraftStroke(page) {
   return page.evaluate(() => {
-    const savedKey = "dm-drawing-" + current.id;
+    const savedKey = "dm-drawing-" + (activeStudent?.id || "default") + "-" + current.id;
     const savedRaw = localStorage.getItem(savedKey);
     const saved = JSON.parse(savedRaw || "[]");
     const stroke = saved.find(item => item.engine === "procraft");
