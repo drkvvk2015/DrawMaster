@@ -135,3 +135,28 @@ aside canvas{display:block;width:100%;height:auto;aspect-ratio:4/3;max-height:68
 #canvas,.trace-wrap,.reference-canvas-wrap{touch-action:none;-ms-touch-action:none}
 #canvas{pointer-events:auto}
 .trace-layer,.dm-guides-overlay,.dm-selection-overlay,#referenceImageLayer{pointer-events:none!important}
+
+/* Guided canvas input diagnostics and Android touch hardening. */
+#canvas{
+  touch-action:none!important;
+  -ms-touch-action:none;
+  pointer-events:auto!important;
+  -webkit-user-select:none;
+  user-select:none;
+  -webkit-touch-callout:none;
+  -webkit-user-drag:none;
+  cursor:crosshair;
+}
+.trace-wrap,.reference-canvas-wrap{touch-action:none!important;-ms-touch-action:none}
+.guided-input-debug{
+  margin:4px 0 8px!important;
+  padding:6px 9px;
+  min-height:28px;
+  border:1px solid rgba(124,233,220,.28);
+  border-radius:7px;
+  color:#a9f3e8!important;
+  background:rgba(6,18,39,.38);
+  font-size:11px!important;
+  line-height:1.35;
+  overflow-wrap:anywhere;
+}
