@@ -194,6 +194,7 @@ onGuidedPointerEnd=function(e){
  if(activePointerId===null)clearGuidedPointerWatchdog();
 };
 window.addEventListener("pointerdown",e=>{
+ let recoveredOrphan=false;
  if(activePointerId!==null){
   // A second finger is deliberately ignored; a fresh primary down (even with a reused
   // pointerId, as Chrome does for mouse input) means the previous sequence was orphaned.
@@ -203,8 +204,12 @@ window.addEventListener("pointerdown",e=>{
   }
   finishActiveGuidedStroke("A new pointerdown arrived before the previous pointer ended");
   clearGuidedPointerWatchdog();
+  recoveredOrphan=true;
  }
  handleGuidedPointerDown(e,"window-capture");
+ if(recoveredOrphan&&activePointerId===e.pointerId){
+  setGuidedInputDebug("Pointer lock recovered · new "+(e.pointerType||"pointer")+" input started.");
+ }
 },{capture:true,passive:false});
 window.addEventListener("pointermove",handleGuidedPointerMove,{capture:true,passive:false});
 ["pointerup","pointercancel","lostpointercapture"].forEach(name=>{
