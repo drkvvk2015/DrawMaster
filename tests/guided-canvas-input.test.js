@@ -30,11 +30,12 @@ test("guided input releases stuck pointers on blur, pagehide, hidden document, a
   const app = fs.readFileSync("app.js", "utf8");
   assert.match(app, /function finishActiveGuidedStroke\(reason\)/);
   assert.match(app, /window\.addEventListener\("blur"/);
+  assert.match(app, /A new pointerdown arrived before the previous pointer ended/);
   assert.match(app, /window\.addEventListener\("pagehide"/);
   assert.match(app, /document\.addEventListener\("visibilitychange"/);
   assert.match(app, /setTimeout\(\(\)=>\{/);
   assert.match(app, /No pointer activity for 45 seconds/);
-  assert.match(app, /A new pointer started before the previous pointer ended/);
+  assert.match(app, /A new pointerdown arrived before the previous pointer ended/);
 });
 
 test("the guided input diagnostic visibly reports pointer receipt and reset reasons", () => {
