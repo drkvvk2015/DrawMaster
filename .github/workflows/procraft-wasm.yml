@@ -1,0 +1,31 @@
+name: ProCraft WASM compatibility
+
+on:
+  push:
+    branches:
+      - "spike/procraft-wasm-engine-2026-12-12"
+  pull_request:
+    branches:
+      - "fix/studio-guided-canvas-input-2026-12-11"
+    paths:
+      - "procraft-wasm/**"
+      - "THIRD_PARTY_NOTICES.md"
+      - ".github/workflows/procraft-wasm.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  engine-wasm:
+    name: Compile pinned ProCraft engine for WebAssembly
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install stable Rust and WASM target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - name: Run adapter smoke tests
+        run: cargo test --manifest-path procraft-wasm/Cargo.toml
+      - name: Check optimized WASM build
+        run: cargo check --release --manifest-path procraft-wasm/Cargo.toml --target wasm32-unknown-unknown
