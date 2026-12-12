@@ -73,7 +73,7 @@ async function openLesson(context) {
 
 async function inspectProCraftStroke(page) {
   return page.evaluate(() => {
-    const saved = JSON.parse(localStorage.getItem("dm-drawing-" + current.id) || "[]");
+    const saved = JSON.parse(localStorage.getItem("dm-drawing-" + (activeStudent?.id || "default") + "-" + current.id) || "[]");
     const stroke = saved.find(item => item.engine === "procraft");
     const layers = window.DrawMasterLayers.getDocument().layers;
     const layerStroke = layers.flatMap(layer => layer.strokes).find(item => item.engine === "procraft");
@@ -130,7 +130,7 @@ test("ProCraft WASM draws and persists a finger stroke on a mobile viewport", as
     hasTouch: true,
     serviceWorkers: "block"
   });
-  const { page, errors } = await openLesson(context);
+  const { page, errors, consoleMessages } = await openLesson(context);
   await page.locator("#canvas").scrollIntoViewIfNeeded();
   const box = await page.locator("#canvas").boundingBox();
   assert.ok(box && box.width > 100 && box.height > 100);
@@ -151,7 +151,7 @@ test("ProCraft WASM draws and persists a finger stroke on a mobile viewport", as
   });
   await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
   await page.waitForFunction(() => /Finger stroke saved/.test(document.querySelector("#pencilStatus").textContent));
-  assertProCraftResult(await inspectProCraftStroke(page));
+  assertProCraftResult(await inspectProCraftStroke(page), consoleMessages);
   assert.deepEqual(errors, []);
   await context.close();
 });
