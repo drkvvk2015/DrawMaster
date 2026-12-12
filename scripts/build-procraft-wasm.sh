@@ -28,7 +28,7 @@ rustup toolchain install 1.95.0 --profile minimal --no-self-update
 rustup default 1.95.0
 rustup target add wasm32-unknown-unknown
 
-if ! command -v wasm-pack >/dev/null 2>&1; then
+if [[ ! -x "$CARGO_HOME/bin/wasm-pack" ]]; then
   tmp_dir="$(mktemp -d)"
   trap 'rm -rf "$tmp_dir"' EXIT
   wasm_pack_version="0.13.1"
@@ -38,7 +38,7 @@ if ! command -v wasm-pack >/dev/null 2>&1; then
   install "$tmp_dir/wasm-pack-v${wasm_pack_version}-x86_64-unknown-linux-musl/wasm-pack" "$CARGO_HOME/bin/wasm-pack"
 fi
 
-wasm-pack build procraft-wasm --target web --release --out-dir pkg --out-name drawmaster_procraft_wasm
+"$CARGO_HOME/bin/wasm-pack" build procraft-wasm --target web --release --out-dir pkg --out-name drawmaster_procraft_wasm
 test -s procraft-wasm/pkg/drawmaster_procraft_wasm.js
 test -s procraft-wasm/pkg/drawmaster_procraft_wasm_bg.wasm
 echo "ProCraft WebAssembly browser package built successfully."
