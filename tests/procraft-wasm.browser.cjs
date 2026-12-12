@@ -1,0 +1,152 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const http = require("node:http");
+const path = require("node:path");
+const { chromium } = require("playwright");
+
+const root = path.resolve(__dirname, "..");
+const mime = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "application/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".webmanifest": "application/manifest+json",
+  ".json": "application/json",
+  ".wasm": "application/wasm"
+};
+
+let server;
+let browser;
+let origin;
+
+test.before(async () => {
+  server = http.createServer((request, response) => {
+    const pathname = decodeURIComponent(new URL(request.url, "http://localhost").pathname);
+    const file = path.resolve(root, "." + (pathname === "/" ? "/index.html" : pathname));
+    if (file !== root && !file.startsWith(root + path.sep)) {
+      response.writeHead(403).end("Forbidden");
+      return;
+    }
+    fs.readFile(file, (error, data) => {
+      if (error) {
+        response.writeHead(404).end("Not found");
+        return;
+      }
+      response.writeHead(200, { "content-type": mime[path.extname(file)] || "application/octet-stream" });
+      response.end(data);
+    });
+  });
+  await new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  origin = "http://127.0.0.1:" + server.address().port;
+  browser = await chromium.launch({ headless: true, args: ["--no-sandbox"] });
+});
+
+test.after(async () => {
+  await browser?.close();
+  if (server) await new Promise(resolve => server.close(resolve));
+});
+
+async function openLesson(context) {
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  await page.goto(origin, { waitUntil: "load" });
+  await page.evaluate(() => {
+    localStorage.clear();
+    current = lessons[0];
+    step = 0;
+    view("lesson");
+    loadDrawing();
+    renderLesson();
+  });
+  await page.waitForFunction(() => !document.querySelector("#lesson").hidden);
+  await page.waitForFunction(() => !!window.DrawMasterLayers);
+  await page.waitForFunction(() => window.DrawMasterProCraft?.isReady === true, { timeout: 30000 });
+  return { page, errors };
+}
+
+async function inspectProCraftStroke(page) {
+  return page.evaluate(() => {
+    const saved = JSON.parse(localStorage.getItem("dm-drawing-" + current.id) || "[]");
+    const stroke = saved.find(item => item.engine === "procraft");
+    const layers = window.DrawMasterLayers.getDocument().layers;
+    const layerStroke = layers.flatMap(layer => layer.strokes).find(item => item.engine === "procraft");
+    const pixels = document.querySelector("#canvas").getContext("2d")
+      .getImageData(0, 0, 1200, 900).data;
+    let painted = 0;
+    for (let i = 0; i < pixels.length; i += 4) {
+      if (pixels[i] < 245 || pixels[i + 1] < 245 || pixels[i + 2] < 245) painted++;
+    }
+    return {
+      revision: window.DrawMasterProCraft.revision,
+      stroke,
+      layerStroke,
+      painted
+    };
+  });
+}
+
+function assertProCraftResult(result) {
+  assert.equal(result.revision, "b87e46843b9886d3769586dd6bd41aaba6deb9cd");
+  assert.ok(result.stroke, "completed browser stroke must persist the ProCraft engine marker");
+  assert.ok(Array.isArray(result.stroke.procraftStamps));
+  assert.ok(result.stroke.procraftStamps.length >= 7);
+  assert.equal(result.stroke.procraftStamps.length % 7, 0);
+  assert.ok(result.stroke.procraftStamps.every(Number.isFinite));
+  assert.ok(result.layerStroke, "ProCraft stroke must reach the active editable layer");
+  assert.ok(result.painted > 0, "ProCraft stamps must render visible pixels on the guided canvas");
+}
+
+test("ProCraft WASM draws and persists a mouse stroke on the guided canvas", async () => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: "block" });
+  const { page, errors } = await openLesson(context);
+  const box = await page.locator("#canvas").boundingBox();
+  assert.ok(box && box.width > 100 && box.height > 100);
+  await page.mouse.move(box.x + box.width * 0.2, box.y + box.height * 0.2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.42, box.y + box.height * 0.34, { steps: 8 });
+  await page.mouse.move(box.x + box.width * 0.65, box.y + box.height * 0.48, { steps: 8 });
+  await page.mouse.up();
+  await page.waitForFunction(() => /Mouse stroke saved/.test(document.querySelector("#pencilStatus").textContent));
+  assertProCraftResult(await inspectProCraftStroke(page));
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("ProCraft WASM draws and persists a finger stroke on a mobile viewport", async () => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 2,
+    isMobile: true,
+    hasTouch: true,
+    serviceWorkers: "block"
+  });
+  const { page, errors } = await openLesson(context);
+  await page.locator("#canvas").scrollIntoViewIfNeeded();
+  const box = await page.locator("#canvas").boundingBox();
+  assert.ok(box && box.width > 100 && box.height > 100);
+  const cdp = await context.newCDPSession(page);
+  const x = box.x + box.width * 0.22;
+  const y = box.y + box.height * 0.22;
+  await cdp.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: [{ x, y, radiusX: 3, radiusY: 3, force: 1 }]
+  });
+  await cdp.send("Input.dispatchTouchEvent", {
+    type: "touchMove",
+    touchPoints: [{ x: x + 35, y: y + 28, radiusX: 3, radiusY: 3, force: 1 }]
+  });
+  await cdp.send("Input.dispatchTouchEvent", {
+    type: "touchMove",
+    touchPoints: [{ x: x + 70, y: y + 52, radiusX: 3, radiusY: 3, force: 1 }]
+  });
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await page.waitForFunction(() => /Finger stroke saved/.test(document.querySelector("#pencilStatus").textContent));
+  assertProCraftResult(await inspectProCraftStroke(page));
+  assert.deepEqual(errors, []);
+  await context.close();
+});
