@@ -8,23 +8,22 @@ test("guided canvas uses the NodeList helper for all tool buttons", () => {
   assert.doesNotMatch(app, /(?<!\$)\$\(["']\[data-tool\]["']\)\.forEach/);
 });
 
-test("guided canvas uses a standalone input controller with legacy fallbacks", () => {
+test("guided canvas input is centrally routed before canvas plug-ins", () => {
   const app = fs.readFileSync("app.js", "utf8");
-  const controller = fs.readFileSync("guided-canvas.js", "utf8");
-  assert.equal(app.includes('document.addEventListener("pointerdown"'), false);
-  assert.ok(app.includes("window.DrawMasterPracticeCanvasModel="));
-  assert.ok(controller.includes('document.addEventListener("pointerdown"'));
-  assert.ok(controller.includes('document.addEventListener("mousedown"'));
-  assert.ok(controller.includes('document.addEventListener("touchstart"'));
-  assert.ok(controller.includes('document.addEventListener("click"'));
-  assert.ok(controller.includes("getBoundingClientRect"));
-  assert.ok(controller.includes("beginGuidedStroke"));
-  assert.ok(controller.includes("commitGuidedStroke"));
-  const html = fs.readFileSync("index.html", "utf8");
-  assert.ok(html.indexOf('src="guided-canvas.js"') > html.indexOf('src="reference-image-studio.js"'));
-  const sw = fs.readFileSync("sw.js", "utf8");
-  assert.ok(sw.includes("drawmaster-studio-v31"));
-  assert.ok(sw.includes("guided-canvas.js"));
+  for (const eventName of ["pointerup", "pointercancel", "lostpointercapture"]) {
+    assert.ok(app.includes('"' + eventName + '"'), "missing " + eventName);
+  }
+  assert.match(app, /document\.addEventListener\("pointerdown",e=>\{/);
+  assert.match(app, /document\.addEventListener\("pointermove",e=>\{/);
+  assert.match(app, /pointIsInsidePracticeCanvas\(e\)/);
+  assert.match(app, /window\.DrawMasterLayers\?\.beginGuidedStroke\?\.\(\)/);
+  assert.match(app, /window\.DrawMasterLayers\?\.commitGuidedStroke\?\.\(\)/);
+  assert.doesNotMatch(app, /canvas\.addEventListener\("pointerdown",onGuidedPointerDown/);
+  assert.match(app, /canvas\.setPointerCapture\(e\.pointerId\)/);
+  assert.match(app, /practiceSelectionIsActive\(\)/);
+  assert.match(app, /e\.getCoalescedEvents/);
+  assert.match(app, /\(e\.clientX-r\.left\)\*canvas\.width\/r\.width/);
+  assert.match(app, /\(e\.clientY-r\.top\)\*canvas\.height\/r\.height/);
 });
 
 test("project and reference Studio controls resolve the toolbar after the trace wrapper is added", () => {
