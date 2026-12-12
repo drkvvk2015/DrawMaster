@@ -107,6 +107,26 @@ test("guided practice canvas records and renders a mouse stroke", async () => {
   await context.close();
 });
 
+test("guided canvas renders a visible dot from a single mouse click", async () => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: "block" });
+  const { page, errors } = await openGuidedLesson(context);
+  const box = await page.locator("#canvas").boundingBox();
+  await page.mouse.click(box.x + box.width * 0.5, box.y + box.height * 0.5);
+  await page.waitForFunction(() => /Mouse stroke saved · 1 point/.test(document.querySelector("#pencilStatus").textContent));
+  const result = await page.evaluate(() => {
+    const layers = window.DrawMasterLayers.getDocument().layers;
+    return {
+      strokeCount: layers.reduce((n, layer) => n + layer.strokes.length, 0),
+      pointCount: layers.reduce((n, layer) => n + layer.strokes.reduce((m, stroke) => m + stroke.points.length, 0), 0)
+    };
+  });
+  assert.equal(result.strokeCount, 1, "one click must create one stroke");
+  assert.equal(result.pointCount, 1, "one click must create one point");
+  assert.ok(await countPaintedPixels(page) > 0, "single click must render a visible dot");
+  assert.deepEqual(errors, [], "browser must not throw runtime errors");
+  await context.close();
+});
+
 test("guided canvas draws even when a sibling overlay receives the pointer target", async () => {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: "block" });
   const { page, errors } = await openGuidedLesson(context);
