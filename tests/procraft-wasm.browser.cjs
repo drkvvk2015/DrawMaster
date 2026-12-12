@@ -5,7 +5,9 @@ const http = require("node:http");
 const path = require("node:path");
 const { chromium } = require("playwright");
 
-const root = path.resolve(__dirname, "..");
+const sourceRoot = path.resolve(__dirname, "..");
+const packagedRoot = path.join(sourceRoot, "dist");
+const root = fs.existsSync(path.join(packagedRoot, "index.html")) ? packagedRoot : sourceRoot;
 const mime = {
   ".html": "text/html; charset=utf-8",
   ".js": "application/javascript; charset=utf-8",
@@ -87,6 +89,7 @@ async function inspectProCraftStroke(page) {
       revision: window.DrawMasterProCraft.revision,
       engineStatus: window.DrawMasterProCraft.status,
       engineError: window.DrawMasterProCraft.errorMessage,
+      inputDiagnostic: document.querySelector("#guidedInputDebug")?.textContent || "",
       stroke,
       layerStroke,
       painted
@@ -104,6 +107,8 @@ function assertProCraftResult(result, consoleMessages = []) {
   assert.ok(result.stroke.procraftStamps.every(Number.isFinite));
   assert.ok(result.layerStroke, "ProCraft stroke must reach the active editable layer");
   assert.ok(result.painted > 0, "ProCraft stamps must render visible pixels on the guided canvas");
+  assert.match(result.inputDiagnostic, /Input received|stroke ended/,
+    "browser pointer delivery must be shown by the packaged app diagnostics");
 }
 
 test("ProCraft WASM draws and persists a mouse stroke on the guided canvas", async () => {
