@@ -29,6 +29,7 @@ function redraw(){
  for(const s of strokes){
   const pts=s.points||[];if(!pts.length)continue;
   ctx.globalCompositeOperation=s.tool==="eraser"?"destination-out":"source-over";ctx.strokeStyle=s.color;ctx.fillStyle=s.color;ctx.lineCap="round";ctx.lineJoin="round";
+  if(window.DrawMasterProCraft?.renderStamps?.(ctx,s))continue;
   if(pts.length===1){const p=pts[0],w=s.tool==="eraser"?s.size*2:(p.width||s.size);ctx.beginPath();ctx.arc(p.x,p.y,Math.max(.5,w/2),0,Math.PI*2);ctx.fill();continue;}
   const smoothing=Math.max(0,Math.min(1,Number(s.smoothing)||0));ctx.globalAlpha=s.opacity??1;ctx.lineCap="round";ctx.lineJoin="round";
   if(s.brush==="soft"){ctx.shadowColor=s.color;ctx.shadowBlur=Math.max(1,s.size*.8)}
@@ -39,7 +40,7 @@ function redraw(){
 }
 function saveDrawing(){try{localStorage.setItem("dm-drawing-"+current.id,JSON.stringify(strokes));return true}catch(e){console.warn("DrawMaster could not save drawing",e);$("#feedback").textContent="Storage is full or unavailable. Export or clear older browser data before continuing.";return false}}
 function loadDrawing(){try{strokes=JSON.parse(localStorage.getItem("dm-drawing-"+current.id)||"[]")}catch{strokes=[]}redraw()}
-let active=null;
+let active=null,activeProCraftBuilder=null;
 function canvasPoint(e){const r=canvas.getBoundingClientRect(),pressure=Number.isFinite(e.pressure)?e.pressure:0;const supported=e.pointerType==="pen"&&pressure>0;return{x:(e.clientX-r.left)*canvas.width/r.width,y:(e.clientY-r.top)*canvas.height/r.height,pressure:supported?pressure:.5,width:supported?Math.max(1,(+$("#size").value)*(.28+pressure*1.45)):+$("#size").value,time:Number(e.timeStamp)||Date.now(),tiltX:Number(e.tiltX)||0,tiltY:Number(e.tiltY)||0,pressureSupported:supported};}
 let activePointerId=null;
 function practiceSelectionIsActive(){return $("#dmSelectRegion")?.getAttribute("aria-pressed")==="true"}
@@ -58,6 +59,17 @@ function onGuidedPointerDown(e){
  }
  const p=canvasPoint(e);
  active={tool,color:$("#ink").value,size:+$("#size").value,pointerType:e.pointerType||"unknown",pressureEnabled:p.pressureSupported,brush:window.DrawMasterBrushPreset?.name||"ink",smoothing:window.DrawMasterBrushPreset?.smoothing??.25,opacity:window.DrawMasterBrushPreset?.opacity??1,points:[p]};
+ activeProCraftBuilder=null;
+ if(window.DrawMasterProCraft?.isReady){
+  try{
+   activeProCraftBuilder=window.DrawMasterProCraft.createStroke(active.size,active.pointerType,active.smoothing,active.tool==="eraser");
+   if(activeProCraftBuilder){
+    active.engine="procraft";active.procraftStamps=[];
+    const initialStamps=window.DrawMasterProCraft.addSample(activeProCraftBuilder,p);
+    if(initialStamps.length)active.procraftStamps=initialStamps;
+   }
+  }catch(error){console.warn("ProCraft stroke engine unavailable for this stroke; using the DrawMaster fallback.",error);activeProCraftBuilder=null}
+ }
  strokes.push(active);
  const label=e.pointerType==="touch"?"Finger":e.pointerType==="pen"?"Stylus":e.pointerType==="mouse"?"Mouse":"Pointer";
  setPracticeInputStatus(label+" input received · Stroke started.");
@@ -72,6 +84,10 @@ function onGuidedPointerMove(e){
   const p=canvasPoint(item);
   if(active.pointerType!=="pen"||!p.pressureSupported)p.width=active.size;
   active.points.push(p);
+  if(activeProCraftBuilder){
+   const stamps=window.DrawMasterProCraft.addSample(activeProCraftBuilder,p);
+   if(stamps.length)active.procraftStamps=active.procraftStamps.concat(stamps);
+  }
  }
  redraw();saveDrawing();
 }
@@ -80,7 +96,14 @@ function onGuidedPointerEnd(e){
  e.preventDefault();
  const label=active?.pointerType==="touch"?"Finger":active?.pointerType==="pen"?"Stylus":active?.pointerType==="mouse"?"Mouse":"Pointer";
  const pointCount=active?.points?.length||0;
- if(active){active=null;saveDrawing();window.DrawMasterLayers?.commitGuidedStroke?.()}
+ if(active){
+  if(activeProCraftBuilder){
+   try{const finalStamps=window.DrawMasterProCraft.finishStroke(activeProCraftBuilder);if(finalStamps.length)active.procraftStamps=finalStamps}
+   catch(error){console.warn("ProCraft stroke finalisation failed; retaining browser fallback samples.",error);delete active.engine;delete active.procraftStamps}
+   activeProCraftBuilder=null;
+  }
+  active=null;redraw();saveDrawing();window.DrawMasterLayers?.commitGuidedStroke?.();
+ }
  activePointerId=null;
  setPracticeInputStatus(label+" stroke saved · "+pointCount+" point(s).");
 }
