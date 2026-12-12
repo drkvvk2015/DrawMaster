@@ -140,7 +140,9 @@
   $("#clear")?.addEventListener("click",()=>{if(active()){active().strokes=strokes;record();renderLayers()}});
   $("#undo")?.addEventListener("click",()=>{if(active()){active().strokes=strokes;record();renderLayers()}});
   function loadDocument(input){const doc=window.DrawMasterDocumentModel.createDocument(input);layers=clone(doc.layers);activeLayerId=doc.activeLayerId;strokes=active().strokes;history=[];historyIndex=-1;record();redrawComposite();renderLayers();if(typeof saveDrawing==="function")saveDrawing();}
-  window.DrawMasterLayers={getDocument:documentData,record,restore,loadDocument,refresh:()=>redraw()};
+  function beginGuidedStroke(){const layer=active();if(!layer)return false;strokes=layer.strokes;return true}
+  function commitGuidedStroke(){const layer=active();if(!layer)return false;layer.strokes=strokes;record();renderLayers();return true}
+  window.DrawMasterLayers={getDocument:documentData,record,restore,loadDocument,refresh:()=>redraw(),beginGuidedStroke,commitGuidedStroke};
  }
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,{once:true});else init();
 })();
