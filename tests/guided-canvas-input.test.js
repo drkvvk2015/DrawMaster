@@ -70,3 +70,10 @@ test("guided canvas and all canvas wrappers disable browser gestures and overlay
   assert.match(css, /#canvas\{[^}]*touch-action:none!important/);
   assert.match(css, /\.trace-layer,\.dm-guides-overlay,\.dm-selection-overlay,#referenceImageLayer\{pointer-events:none!important\}/);
 });
+
+test("service worker rotates the cache when guided canvas input code changes", () => {
+  const sw = fs.readFileSync("sw.js", "utf8");
+  assert.match(sw, /drawmaster-studio-v32/);
+  assert.match(sw, /procraft-wasm\/pkg\/drawmaster_procraft_wasm_bg\.wasm/);
+  assert.match(sw, /OPTIONAL_FILES\.map\(file=>cache\.add\(file\)\.catch\(\(\)=>null\)\)/);
+});
