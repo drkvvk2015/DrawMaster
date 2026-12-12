@@ -8,13 +8,22 @@ if ! command -v curl >/dev/null 2>&1 || ! command -v tar >/dev/null 2>&1; then
   exit 1
 fi
 
+export CARGO_HOME="${CARGO_HOME:-$HOME/.cargo}"
+export RUSTUP_HOME="${RUSTUP_HOME:-$HOME/.rustup}"
+mkdir -p "$CARGO_HOME/bin"
+
 if ! command -v rustup >/dev/null 2>&1; then
   curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
     | sh -s -- -y --profile minimal --default-toolchain 1.95.0
 fi
 
-# shellcheck disable=SC1091
-source "$HOME/.cargo/env"
+# Vercel images can provide rustup without the shell initialisation file.
+if [[ -f "$CARGO_HOME/env" ]]; then
+  # shellcheck disable=SC1091
+  source "$CARGO_HOME/env"
+else
+  export PATH="$CARGO_HOME/bin:$PATH"
+fi
 rustup toolchain install 1.95.0 --profile minimal --no-self-update
 rustup default 1.95.0
 rustup target add wasm32-unknown-unknown
