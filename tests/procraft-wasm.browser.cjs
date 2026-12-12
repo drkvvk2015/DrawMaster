@@ -53,7 +53,9 @@ test.after(async () => {
 async function openLesson(context) {
   const page = await context.newPage();
   const errors = [];
+  const consoleMessages = [];
   page.on("pageerror", error => errors.push(error.message));
+  page.on("console", message => consoleMessages.push(message.type() + ": " + message.text()));
   await page.goto(origin, { waitUntil: "load" });
   await page.evaluate(() => {
     localStorage.clear();
@@ -66,7 +68,7 @@ async function openLesson(context) {
   await page.waitForFunction(() => !document.querySelector("#lesson").hidden);
   await page.waitForFunction(() => !!window.DrawMasterLayers);
   await page.waitForFunction(() => window.DrawMasterProCraft?.isReady === true, { timeout: 30000 });
-  return { page, errors };
+  return { page, errors, consoleMessages };
 }
 
 async function inspectProCraftStroke(page) {
@@ -83,6 +85,8 @@ async function inspectProCraftStroke(page) {
     }
     return {
       revision: window.DrawMasterProCraft.revision,
+      engineStatus: window.DrawMasterProCraft.status,
+      engineError: window.DrawMasterProCraft.errorMessage,
       stroke,
       layerStroke,
       painted
@@ -90,9 +94,10 @@ async function inspectProCraftStroke(page) {
   });
 }
 
-function assertProCraftResult(result) {
-  assert.equal(result.revision, "b87e46843b9886d3769586dd6bd41aaba6deb9cd");
-  assert.ok(result.stroke, "completed browser stroke must persist the ProCraft engine marker");
+function assertProCraftResult(result, consoleMessages = []) {
+  const diagnostics = JSON.stringify({status:result.engineStatus,error:result.engineError,consoleMessages});
+  assert.equal(result.revision, "b87e46843b9886d3769586dd6bd41aaba6deb9cd", diagnostics);
+  assert.ok(result.stroke, "completed browser stroke must persist the ProCraft engine marker; " + diagnostics);
   assert.ok(Array.isArray(result.stroke.procraftStamps));
   assert.ok(result.stroke.procraftStamps.length >= 7);
   assert.equal(result.stroke.procraftStamps.length % 7, 0);
@@ -103,7 +108,7 @@ function assertProCraftResult(result) {
 
 test("ProCraft WASM draws and persists a mouse stroke on the guided canvas", async () => {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: "block" });
-  const { page, errors } = await openLesson(context);
+  const { page, errors, consoleMessages } = await openLesson(context);
   const box = await page.locator("#canvas").boundingBox();
   assert.ok(box && box.width > 100 && box.height > 100);
   await page.mouse.move(box.x + box.width * 0.2, box.y + box.height * 0.2);
@@ -112,7 +117,7 @@ test("ProCraft WASM draws and persists a mouse stroke on the guided canvas", asy
   await page.mouse.move(box.x + box.width * 0.65, box.y + box.height * 0.48, { steps: 8 });
   await page.mouse.up();
   await page.waitForFunction(() => /Mouse stroke saved/.test(document.querySelector("#pencilStatus").textContent));
-  assertProCraftResult(await inspectProCraftStroke(page));
+  assertProCraftResult(await inspectProCraftStroke(page), consoleMessages);
   assert.deepEqual(errors, []);
   await context.close();
 });
