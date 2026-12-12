@@ -67,6 +67,7 @@ async function openGuidedLesson(context) {
     const rect = canvas?.getBoundingClientRect();
     return !document.querySelector("#lesson").hidden && rect && rect.width > 0 && rect.height > 0;
   });
+  await page.waitForFunction(() => !!window.DrawMasterLayers);
   return { page, errors };
 }
 
@@ -103,6 +104,45 @@ test("guided practice canvas records and renders a mouse stroke", async () => {
   assert.ok(await countPaintedPixels(page) > 0, "the canvas compositor must render non-white pixels");
   assert.deepEqual(errors, [], "browser must not throw runtime errors");
 
+  await context.close();
+});
+
+test("guided canvas draws even when a sibling overlay receives the pointer target", async () => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: "block" });
+  const { page, errors } = await openGuidedLesson(context);
+  await page.evaluate(() => {
+    const canvas = document.querySelector("#canvas");
+    const cover = document.createElement("div");
+    cover.id = "test-pointer-cover";
+    Object.assign(cover.style, {
+      position: "absolute",
+      inset: "0",
+      zIndex: "9999",
+      pointerEvents: "auto",
+      touchAction: "none",
+      background: "transparent"
+    });
+    canvas.parentElement.append(cover);
+  });
+  const box = await page.locator("#canvas").boundingBox();
+  await page.mouse.move(box.x + box.width * 0.25, box.y + box.height * 0.25);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.55, box.y + box.height * 0.5, { steps: 6 });
+  await page.mouse.up();
+  await page.waitForFunction(() => /Mouse stroke saved/.test(document.querySelector("#pencilStatus").textContent));
+  const result = await page.evaluate(() => ({
+    targetWasCover: document.elementFromPoint(
+      document.querySelector("#canvas").getBoundingClientRect().left + 20,
+      document.querySelector("#canvas").getBoundingClientRect().top + 20
+    )?.id === "test-pointer-cover",
+    layerStrokes: window.DrawMasterLayers.getDocument().layers.reduce((n, layer) => n + layer.strokes.length, 0),
+    status: document.querySelector("#pencilStatus").textContent
+  }));
+  assert.ok(result.targetWasCover, "test overlay must intercept hit testing");
+  assert.ok(result.layerStrokes > 0, "central controller must persist strokes into the active Studio layer");
+  assert.match(result.status, /Mouse stroke saved/);
+  assert.ok(await countPaintedPixels(page) > 0, "stroke must be rendered below the overlay");
+  assert.deepEqual(errors, [], "browser must not throw runtime errors");
   await context.close();
 });
 
