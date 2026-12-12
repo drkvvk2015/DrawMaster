@@ -193,8 +193,14 @@ onGuidedPointerEnd=function(e){
  if(activePointerId===null)clearGuidedPointerWatchdog();
 };
 window.addEventListener("pointerdown",e=>{
- if(activePointerId!==null&&e.pointerId!==activePointerId){
-  finishActiveGuidedStroke("A new pointer started before the previous pointer ended");
+ if(activePointerId!==null){
+  // A second finger is deliberately ignored; a fresh primary down (even with a reused
+  // pointerId, as Chrome does for mouse input) means the previous sequence was orphaned.
+  if(e.pointerType==="touch"&&e.isPrimary===false){
+   setGuidedInputDebug("Additional touch pointer ignored · one-finger drawing is active.");
+   return;
+  }
+  finishActiveGuidedStroke("A new pointerdown arrived before the previous pointer ended");
   clearGuidedPointerWatchdog();
  }
  handleGuidedPointerDown(e,"window-capture");
