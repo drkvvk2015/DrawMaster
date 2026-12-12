@@ -175,6 +175,35 @@ test("ProCraft WASM draws and persists a finger stroke on a mobile viewport", as
   await context.close();
 });
 
+
+test("raw Touch Events fallback works even when PointerEvent is available", async () => {
+  const context = await browser.newContext({
+    viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true,serviceWorkers:"block"
+  });
+  const {page,errors,consoleMessages}=await openLesson(context);
+  await page.locator("#canvas").scrollIntoViewIfNeeded();
+  const box=await page.locator("#canvas").boundingBox();
+  await page.evaluate(({x,y})=>{
+    const canvas=document.querySelector("#canvas");
+    const send=(type,clientX,clientY)=>{
+      const event=new Event(type,{bubbles:true,cancelable:true});
+      Object.defineProperty(event,"changedTouches",{value:[{
+        identifier:41,clientX,clientY,force:.75,target:canvas
+      }]});
+      window.dispatchEvent(event);
+    };
+    send("touchstart",x,y);
+    send("touchmove",x+36,y+30);
+    send("touchmove",x+75,y+58);
+    send("touchend",x+75,y+58);
+  },{x:box.x+box.width*.24,y:box.y+box.height*.24});
+  await page.waitForFunction(()=>/Finger stroke saved/.test(document.querySelector("#pencilStatus").textContent));
+  const result=await inspectProCraftStroke(page);
+  assertProCraftResult(result,consoleMessages);
+  assert.deepEqual(errors,[]);
+  await context.close();
+});
+
 test("selection mode announces that drawing is paused and restores drawing when switched off", async () => {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: "block" });
   const { page, errors } = await openLesson(context);
@@ -185,8 +214,9 @@ test("selection mode announces that drawing is paused and restores drawing when 
   const box = await page.locator("#canvas").boundingBox();
   await page.mouse.click(box.x + box.width * 0.3, box.y + box.height * 0.3);
   await page.waitForFunction(() => /Selection mode is active/.test(document.querySelector("#pencilStatus").textContent));
-  await select.click();
-  assert.equal(await select.getAttribute("aria-pressed"), "false");
+  await page.locator('[data-tool="pen"]').click();
+  assert.equal(await select.getAttribute("aria-pressed"), "false",
+    "choosing the Pen tool must explicitly exit selection mode");
   await page.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.3);
   await page.mouse.down();
   await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.45, { steps: 5 });
@@ -221,30 +251,34 @@ test("window blur releases a stuck pointer lock and the next stroke can start", 
   await context.close();
 });
 
-test("a new mouse-down recovers a pointer lock when the previous pointerup was missed", async () => {
+test("a new pointerdown recovers an orphaned pointer lock even when pointerup never arrives", async () => {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: "block" });
   const { page, errors } = await openLesson(context);
   const box = await page.locator("#canvas").boundingBox();
-  await page.evaluate(() => {
-    window.__realGuidedPointerEnd = window.onGuidedPointerEnd;
-    // Simulate a browser/plugin path where pointerup is delivered but the app's end
-    // handler is lost. The next physical mouse-down should release the orphan.
-    window.onGuidedPointerEnd = () => {};
-  });
-  await page.mouse.move(box.x + 100, box.y + 100);
-  await page.mouse.down();
-  await page.mouse.move(box.x + 130, box.y + 130, { steps: 3 });
-  await page.mouse.up();
+  await page.evaluate(({x,y}) => {
+    const canvas=document.querySelector("#canvas");
+    const fire=(type,pointerId,clientX,clientY,buttons)=>canvas.dispatchEvent(new PointerEvent(type,{
+      bubbles:true,cancelable:true,pointerId,pointerType:"mouse",isPrimary:true,
+      clientX,clientY,button:0,buttons
+    }));
+    fire("pointerdown",777,x,y,1);
+  },{x:box.x+100,y:box.y+100});
+  assert.equal(await page.evaluate(() => window.DrawMasterInputDiagnostics.pointerActive), true);
+  await page.evaluate(({x,y}) => {
+    const canvas=document.querySelector("#canvas");
+    canvas.dispatchEvent(new PointerEvent("pointerdown",{
+      bubbles:true,cancelable:true,pointerId:778,pointerType:"mouse",isPrimary:true,
+      clientX:x,clientY:y,button:0,buttons:1
+    }));
+  },{x:box.x+160,y:box.y+160});
   assert.equal(await page.evaluate(() => window.DrawMasterInputDiagnostics.pointerActive), true,
-    "the deliberate pointerup suppression must leave a stale lock for this test");
-  await page.mouse.move(box.x + 160, box.y + 160);
-  await page.mouse.down();
-  assert.equal(await page.evaluate(() => window.DrawMasterInputDiagnostics.pointerActive), true,
-    "the new down must recover the stale lock and start a new stroke");
+    "new pointerdown must release the orphan and begin a fresh stroke");
+  assert.match(await page.locator("#guidedInputDebug").textContent(),/A new pointerdown arrived/);
   await page.evaluate(() => {
-    window.onGuidedPointerEnd = window.__realGuidedPointerEnd;
-    window.DrawMasterInputDiagnostics.reset("Automated recovery test cleanup");
-    delete window.__realGuidedPointerEnd;
+    document.querySelector("#canvas").dispatchEvent(new PointerEvent("pointerup",{
+      bubbles:true,cancelable:true,pointerId:778,pointerType:"mouse",isPrimary:true,
+      clientX:160,clientY:160,button:0,buttons:0
+    }));
   });
   assert.equal(await page.evaluate(() => window.DrawMasterInputDiagnostics.pointerActive), false);
   assert.deepEqual(errors, []);
