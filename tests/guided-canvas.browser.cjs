@@ -5,7 +5,9 @@ const http = require("node:http");
 const path = require("node:path");
 const { chromium } = require("playwright");
 
-const root = path.resolve(__dirname, "..");
+const sourceRoot = path.resolve(__dirname, "..");
+const packagedRoot = path.join(sourceRoot, "dist");
+const root = fs.existsSync(path.join(packagedRoot, "index.html")) ? packagedRoot : sourceRoot;
 const mime = {
   ".html": "text/html; charset=utf-8",
   ".js": "application/javascript; charset=utf-8",
