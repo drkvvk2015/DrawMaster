@@ -26,6 +26,7 @@
     ready,
     get isReady() { return !!wasm; },
     get status() { return wasm ? "ready" : failure ? "fallback" : "loading"; },
+    get errorMessage() { return failure?.message || null; },
     get revision() { return wasm?.procraft_revision?.() || null; },
 
     createStroke(diameter, pointerType, smoothing, eraser) {
