@@ -150,7 +150,7 @@ function handleGuidedPointerDown(e,source){
  if(!hit.inside)return;
  handledGuidedDownEvents.add(e);
  const kind=e.pointerType||"unknown";
- lastNativePointerEventAt=Date.now();
+ if(!e.syntheticInput)lastNativePointerEventAt=Date.now();
  setGuidedInputDebug("DOWN received · "+kind+" · "+(source||"window")+
   " · hit="+(hit.targetIsCanvas?"canvas":"canvas bounds")+
   " · "+Math.round(Number(e.clientX)||0)+","+Math.round(Number(e.clientY)||0));
@@ -252,7 +252,8 @@ window.addEventListener("touchstart",e=>{
  if(!touch||!eventHitsPracticeCanvas({target:touch.target||canvas,clientX:touch.clientX,clientY:touch.clientY}).inside)return;
  // Pointer Events fire before touchstart in current Chrome. Ignore the matching native
  // contact, but fall back to Touch Events when no PointerEvent claimed the canvas.
- if(activePointerId!==null&&activePointerId!==legacyTouchId)return;
+ if(activePointerId===legacyTouchId)return;
+ if(activePointerId!==null)return;
  if(Date.now()-lastNativePointerEventAt<120)return;
  if(practiceSelectionIsActive()){setPracticeInputStatus("Selection mode is active · Turn it off to draw.");return}
  e.preventDefault();
