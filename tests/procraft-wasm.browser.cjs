@@ -179,7 +179,7 @@ test("selection mode announces that drawing is paused and restores drawing when 
   await page.mouse.up();
   await page.waitForFunction(() => /Mouse stroke saved/.test(document.querySelector("#pencilStatus").textContent));
   const result = await inspectProCraftStroke(page);
-  assert.ok(result.stroke || result.painted > 0, "drawing must resume when selection mode is off");
+  assert.ok(result.layerStroke || result.painted > 0, "drawing must resume when selection mode is off");
   assert.match(result.inputDiagnostic, /stroke ended/);
   assert.deepEqual(errors, []);
   await context.close();
@@ -203,6 +203,35 @@ test("window blur releases a stuck pointer lock and the next stroke can start", 
   const count = await page.evaluate(() => window.DrawMasterLayers.getDocument().layers.reduce((sum, layer) => sum + layer.strokes.length, 0));
   assert.ok(count >= 2, "partial stroke should be retained and a new stroke should be accepted");
   assert.match(await page.locator("#guidedInputDebug").textContent(), /stroke ended/);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("a repeated pointerdown with a reused pointer ID recovers an orphaned stroke", async () => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: "block" });
+  const { page, errors } = await openLesson(context);
+  const box = await page.locator("#canvas").boundingBox();
+  await page.evaluate(({ x, y }) => {
+    const makeDown = () => new PointerEvent("pointerdown", {
+      bubbles: true, cancelable: true, pointerId: 77, pointerType: "mouse",
+      isPrimary: true, button: 0, buttons: 1, clientX: x, clientY: y
+    });
+    window.dispatchEvent(makeDown());
+    window.dispatchEvent(new PointerEvent("pointermove", {
+      bubbles: true, cancelable: true, pointerId: 77, pointerType: "mouse",
+      isPrimary: true, buttons: 1, clientX: x + 30, clientY: y + 30
+    }));
+    // Deliberately omit pointerup, then simulate a new physical down with Chrome's reused ID.
+    window.dispatchEvent(makeDown());
+  }, { x: box.x + 100, y: box.y + 100 });
+  const state = await page.evaluate(() => ({
+    active: window.DrawMasterInputDiagnostics.pointerActive,
+    diagnostic: window.DrawMasterInputDiagnostics.status
+  }));
+  assert.equal(state.active, true, "the second down should own a fresh active stroke");
+  assert.match(state.diagnostic, /DOWN received/);
+  await page.evaluate(() => window.DrawMasterInputDiagnostics.reset("Automated recovery test cleanup"));
+  assert.equal(await page.evaluate(() => window.DrawMasterInputDiagnostics.pointerActive), false);
   assert.deepEqual(errors, []);
   await context.close();
 });
