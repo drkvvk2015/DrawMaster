@@ -9,6 +9,15 @@ on:
       - "fix/studio-guided-canvas-input-2026-12-11"
     paths:
       - "procraft-wasm/**"
+      - "procraft-engine.js"
+      - "app.js"
+      - "studio-layers.js"
+      - "project-model.js"
+      - "index.html"
+      - "sw.js"
+      - "tests/**"
+      - "scripts/build-procraft-wasm.sh"
+      - "vercel.json"
       - "THIRD_PARTY_NOTICES.md"
       - ".github/workflows/procraft-wasm.yml"
 
@@ -17,15 +26,27 @@ permissions:
 
 jobs:
   engine-wasm:
-    name: Compile pinned ProCraft engine for WebAssembly
+    name: Build and browser-test pinned ProCraft engine
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Install stable Rust and WASM target
+      - name: Install Rust 1.95 and WASM target
         uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32-unknown-unknown
-      - name: Run adapter smoke tests
+      - name: Run native adapter smoke tests
         run: cargo test --manifest-path procraft-wasm/Cargo.toml
-      - name: Check optimized WASM build
+      - name: Check optimized WASM target
         run: cargo check --release --manifest-path procraft-wasm/Cargo.toml --target wasm32-unknown-unknown
+      - name: Generate browser JS/WASM package
+        run: bash scripts/build-procraft-wasm.sh
+      - name: Run DrawMaster unit and model validation
+        run: node --test tests/*.test.js
+      - name: Install Node browser-test dependency
+        run: npm install --prefix "$RUNNER_TEMP/drawmaster-playwright" --no-save --no-package-lock playwright
+      - name: Install Chromium
+        run: $RUNNER_TEMP/drawmaster-playwright/node_modules/.bin/playwright install --with-deps chromium
+      - name: Run existing and ProCraft guided-canvas browser tests
+        env:
+          NODE_PATH: ${{ runner.temp }}/drawmaster-playwright/node_modules
+        run: node --test tests/guided-canvas.browser.cjs tests/procraft-wasm.browser.cjs
