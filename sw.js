@@ -1,4 +1,4 @@
-const CACHE="drawmaster-studio-v32";
+const CACHE="drawmaster-studio-v33";
 const FILES=["./","./index.html","./styles.css","./app.js","./curriculum.js","./features.js","./experience.js","./experience.css","./vision-assessment.js","./vision-assessment.css","./welcome.css","./studio.css","./homography.js","./procraft-engine.js","./project-model.js","./project-store.js","./project-studio.js","./project-studio.css","./reference-image-studio.js","./reference-image-studio.css","./studio-layers.css","./studio-layers.js","./studio-transform.js","./studio-guides.js","./learner-academy.js","./learner-academy.css","./manifest.webmanifest","./offline.html","./assets/icon.svg"];
 const OPTIONAL_FILES=["./procraft-wasm/pkg/drawmaster_procraft_wasm.js","./procraft-wasm/pkg/drawmaster_procraft_wasm_bg.wasm"];
 self.addEventListener("install",event=>event.waitUntil((async()=>{
