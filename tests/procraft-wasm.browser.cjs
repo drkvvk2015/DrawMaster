@@ -75,7 +75,7 @@ async function openLesson(context) {
 
 async function inspectProCraftStroke(page) {
   return page.evaluate(() => {
-    const saved = JSON.parse(localStorage.getItem("dm-drawing-" + (activeStudent?.id || "default") + "-" + current.id) || "[]");
+    const saved = JSON.parse(localStorage.getItem("dm-drawing-" + current.id) || "[]");
     const stroke = saved.find(item => item.engine === "procraft");
     const layers = window.DrawMasterLayers.getDocument().layers;
     const layerStroke = layers.flatMap(layer => layer.strokes).find(item => item.engine === "procraft");
