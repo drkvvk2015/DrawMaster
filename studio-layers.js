@@ -56,6 +56,7 @@
     const pts=stroke.points||[];if(!pts.length)continue;
     ctx.globalCompositeOperation=stroke.tool==="eraser"?"destination-out":(layer.blendMode||"source-over");
     ctx.strokeStyle=stroke.color;ctx.fillStyle=stroke.color;ctx.lineCap="round";ctx.lineJoin="round";
+    if(window.DrawMasterProCraft?.renderStamps?.(ctx,stroke))continue;
     if(pts.length===1){const p=pts[0],w=stroke.tool==="eraser"?stroke.size*2:(p.width||stroke.size);ctx.beginPath();ctx.arc(p.x,p.y,Math.max(.5,w/2),0,Math.PI*2);ctx.fill();continue}
     const smoothing=Math.max(0,Math.min(1,Number(stroke.smoothing)||0));ctx.globalAlpha=stroke.opacity??1;if(stroke.brush==="soft"){ctx.shadowColor=stroke.color;ctx.shadowBlur=Math.max(1,stroke.size*.8)}
     for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],width=stroke.tool==="eraser"?stroke.size*2:((a.width||stroke.size)+(b.width||stroke.size))/2;ctx.beginPath();ctx.lineWidth=stroke.brush==="marker"?width*1.8:width;ctx.globalAlpha=(stroke.opacity??1)*(stroke.brush==="marker"?.32:1);ctx.moveTo(a.x,a.y);if(smoothing>0&&i<pts.length-1){const n=pts[i+1];ctx.quadraticCurveTo(b.x,b.y,b.x*smoothing+a.x*(1-smoothing),b.y*smoothing+a.y*(1-smoothing))}else ctx.lineTo(b.x,b.y);ctx.stroke()}ctx.shadowBlur=0;ctx.globalAlpha=1;
