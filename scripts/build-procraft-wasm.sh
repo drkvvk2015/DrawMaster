@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Vercel's static output remains the repository root. This script only generates the
+# browser-facing JS/WASM package consumed by procraft-engine.js.
+if ! command -v curl >/dev/null 2>&1 || ! command -v tar >/dev/null 2>&1; then
+  echo "curl and tar are required to build the ProCraft WebAssembly package." >&2
+  exit 1
+fi
+
+if ! command -v rustup >/dev/null 2>&1; then
+  curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
+    | sh -s -- -y --profile minimal --default-toolchain 1.95.0
+fi
+
+# shellcheck disable=SC1091
+source "$HOME/.cargo/env"
+rustup toolchain install 1.95.0 --profile minimal --no-self-update
+rustup default 1.95.0
+rustup target add wasm32-unknown-unknown
+
+if ! command -v wasm-pack >/dev/null 2>&1; then
+  tmp_dir="$(mktemp -d)"
+  trap 'rm -rf "$tmp_dir"' EXIT
+  wasm_pack_version="0.13.1"
+  archive="wasm-pack-v${wasm_pack_version}-x86_64-unknown-linux-musl.tar.gz"
+  curl -fsSL "https://github.com/rustwasm/wasm-pack/releases/download/v${wasm_pack_version}/${archive}" -o "$tmp_dir/wasm-pack.tar.gz"
+  tar -xzf "$tmp_dir/wasm-pack.tar.gz" -C "$tmp_dir"
+  install "$tmp_dir/wasm-pack-v${wasm_pack_version}-x86_64-unknown-linux-musl/wasm-pack" "$HOME/.cargo/bin/wasm-pack"
+fi
+
+wasm-pack build procraft-wasm --target web --release --out-dir pkg --out-name drawmaster_procraft_wasm
+test -s procraft-wasm/pkg/drawmaster_procraft_wasm.js
+test -s procraft-wasm/pkg/drawmaster_procraft_wasm_bg.wasm
+echo "ProCraft WebAssembly browser package built successfully."
