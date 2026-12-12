@@ -190,7 +190,7 @@ onGuidedPointerMove=function(e){
 const originalGuidedPointerEnd=onGuidedPointerEnd;
 onGuidedPointerEnd=function(e){
  originalGuidedPointerEnd(e);
- clearGuidedPointerWatchdog();
+ if(activePointerId===null)clearGuidedPointerWatchdog();
 };
 window.addEventListener("pointerdown",e=>{
  if(activePointerId!==null&&e.pointerId!==activePointerId){
