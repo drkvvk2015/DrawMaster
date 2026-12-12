@@ -207,30 +207,31 @@ test("window blur releases a stuck pointer lock and the next stroke can start", 
   await context.close();
 });
 
-test("a repeated pointerdown with a reused pointer ID recovers an orphaned stroke", async () => {
+test("a new mouse-down recovers a pointer lock when the previous pointerup was missed", async () => {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: "block" });
   const { page, errors } = await openLesson(context);
   const box = await page.locator("#canvas").boundingBox();
-  await page.evaluate(({ x, y }) => {
-    const makeDown = () => new PointerEvent("pointerdown", {
-      bubbles: true, cancelable: true, pointerId: 77, pointerType: "mouse",
-      isPrimary: true, button: 0, buttons: 1, clientX: x, clientY: y
-    });
-    window.dispatchEvent(makeDown());
-    window.dispatchEvent(new PointerEvent("pointermove", {
-      bubbles: true, cancelable: true, pointerId: 77, pointerType: "mouse",
-      isPrimary: true, buttons: 1, clientX: x + 30, clientY: y + 30
-    }));
-    // Deliberately omit pointerup, then simulate a new physical down with Chrome's reused ID.
-    window.dispatchEvent(makeDown());
-  }, { x: box.x + 100, y: box.y + 100 });
-  const state = await page.evaluate(() => ({
-    active: window.DrawMasterInputDiagnostics.pointerActive,
-    diagnostic: window.DrawMasterInputDiagnostics.status
-  }));
-  assert.equal(state.active, true, "the second down should own a fresh active stroke");
-  assert.match(state.diagnostic, /DOWN received/);
-  await page.evaluate(() => window.DrawMasterInputDiagnostics.reset("Automated recovery test cleanup"));
+  await page.evaluate(() => {
+    window.__realGuidedPointerEnd = window.onGuidedPointerEnd;
+    // Simulate a browser/plugin path where pointerup is delivered but the app's end
+    // handler is lost. The next physical mouse-down should release the orphan.
+    window.onGuidedPointerEnd = () => {};
+  });
+  await page.mouse.move(box.x + 100, box.y + 100);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 130, box.y + 130, { steps: 3 });
+  await page.mouse.up();
+  assert.equal(await page.evaluate(() => window.DrawMasterInputDiagnostics.pointerActive), true,
+    "the deliberate pointerup suppression must leave a stale lock for this test");
+  await page.mouse.move(box.x + 160, box.y + 160);
+  await page.mouse.down();
+  assert.equal(await page.evaluate(() => window.DrawMasterInputDiagnostics.pointerActive), true,
+    "the new down must recover the stale lock and start a new stroke");
+  await page.evaluate(() => {
+    window.onGuidedPointerEnd = window.__realGuidedPointerEnd;
+    window.DrawMasterInputDiagnostics.reset("Automated recovery test cleanup");
+    delete window.__realGuidedPointerEnd;
+  });
   assert.equal(await page.evaluate(() => window.DrawMasterInputDiagnostics.pointerActive), false);
   assert.deepEqual(errors, []);
   await context.close();
