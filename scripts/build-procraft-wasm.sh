@@ -35,7 +35,7 @@ if ! command -v wasm-pack >/dev/null 2>&1; then
   archive="wasm-pack-v${wasm_pack_version}-x86_64-unknown-linux-musl.tar.gz"
   curl -fsSL "https://github.com/rustwasm/wasm-pack/releases/download/v${wasm_pack_version}/${archive}" -o "$tmp_dir/wasm-pack.tar.gz"
   tar -xzf "$tmp_dir/wasm-pack.tar.gz" -C "$tmp_dir"
-  install "$tmp_dir/wasm-pack-v${wasm_pack_version}-x86_64-unknown-linux-musl/wasm-pack" "$HOME/.cargo/bin/wasm-pack"
+  install "$tmp_dir/wasm-pack-v${wasm_pack_version}-x86_64-unknown-linux-musl/wasm-pack" "$CARGO_HOME/bin/wasm-pack"
 fi
 
 wasm-pack build procraft-wasm --target web --release --out-dir pkg --out-name drawmaster_procraft_wasm
