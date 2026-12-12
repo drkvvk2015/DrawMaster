@@ -36,7 +36,7 @@ impl ProCraftStroke {
     ///
     /// Pointer kinds: 0 finger, 1 stylus, 2 stylus eraser, 3 mouse. Unknown kinds safely use mouse.
     #[wasm_bindgen(constructor)]
-    pub fn new(diameter: f32, pointer_kind: u8) -> ProCraftStroke {
+    pub fn new(diameter: f32, pointer_kind: u8, smoothing: f32) -> ProCraftStroke {
         let pointer = match pointer_kind {
             POINTER_FINGER => Pointer::Finger,
             POINTER_STYLUS => Pointer::Stylus,
@@ -44,8 +44,12 @@ impl ProCraftStroke {
             POINTER_MOUSE => Pointer::Mouse,
             _ => Pointer::Mouse,
         };
+        let mut brush = Brush::round_pen();
+        if smoothing.is_finite() {
+            brush.streamline = smoothing.clamp(0.0, 1.0);
+        }
         ProCraftStroke {
-            builder: StrokeBuilder::new(Brush::round_pen(), diameter, pointer),
+            builder: StrokeBuilder::new(brush, diameter, pointer),
         }
     }
 
@@ -111,7 +115,7 @@ mod tests {
 
     #[test]
     fn round_pen_accepts_mouse_samples_and_finishes_a_stroke() {
-        let mut stroke = ProCraftStroke::new(8.0, POINTER_MOUSE);
+        let mut stroke = ProCraftStroke::new(8.0, POINTER_MOUSE, 0.18);
         let _preview = stroke.add_sample(10.0, 10.0, 0.5, 0.0, 0.0, 0.0, 1.0);
         let _preview = stroke.add_sample(40.0, 24.0, 0.5, 0.0, 0.0, 0.0, 17.0);
         let final_stamps = stroke.finish();
@@ -123,7 +127,7 @@ mod tests {
 
     #[test]
     fn stylus_pressure_is_accepted_and_invalid_samples_are_ignored() {
-        let mut stroke = ProCraftStroke::new(10.0, POINTER_STYLUS);
+        let mut stroke = ProCraftStroke::new(10.0, POINTER_STYLUS, 0.18);
         assert!(stroke
             .add_sample(f32::NAN, 10.0, 0.8, 0.0, 0.0, 0.0, 1.0)
             .is_empty());
@@ -137,7 +141,7 @@ mod tests {
 
     #[test]
     fn finger_input_uses_the_finger_pointer_profile() {
-        let mut stroke = ProCraftStroke::new(6.0, POINTER_FINGER);
+        let mut stroke = ProCraftStroke::new(6.0, POINTER_FINGER, 0.18);
         let _preview = stroke.add_sample(2.0, 3.0, 1.0, 0.0, 0.0, 0.0, 1.0);
         assert!(!stroke.finish().is_empty());
     }
