@@ -5,14 +5,17 @@ const http = require("node:http");
 const path = require("node:path");
 const { chromium } = require("playwright");
 
-const root = path.resolve(__dirname, "..");
+const sourceRoot = path.resolve(__dirname, "..");
+const packagedRoot = path.join(sourceRoot, "dist");
+const root = fs.existsSync(path.join(packagedRoot, "index.html")) ? packagedRoot : sourceRoot;
 const mime = {
   ".html": "text/html; charset=utf-8",
   ".js": "application/javascript; charset=utf-8",
   ".css": "text/css; charset=utf-8",
   ".svg": "image/svg+xml",
   ".webmanifest": "application/manifest+json",
-  ".json": "application/json"
+  ".json": "application/json",
+  ".wasm": "application/wasm"
 };
 
 let server;
@@ -223,5 +226,38 @@ test("guided practice canvas accepts a real touch pointer tap and drag", async (
   assert.ok(await countPaintedPixels(page) > 0, "touch stroke must appear on the canvas");
   assert.deepEqual(errors, [], "mobile browser must not throw runtime errors");
 
+  await context.close();
+});
+
+test("packaged service worker installs the current canvas code and ProCraft WASM cache", async () => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  await page.goto(origin, { waitUntil: "load" });
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+  });
+  await page.reload({ waitUntil: "load" });
+  await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+  const cached = await page.evaluate(async () => {
+    const keys = await caches.keys();
+    const js = await caches.match(new URL("./app.js", location.href));
+    const css = await caches.match(new URL("./styles.css", location.href));
+    const wasmJs = await caches.match(new URL("./procraft-wasm/pkg/drawmaster_procraft_wasm.js", location.href));
+    const wasm = await caches.match(new URL("./procraft-wasm/pkg/drawmaster_procraft_wasm_bg.wasm", location.href));
+    return {
+      keys,
+      appHasInputDiagnostic: (await js.text()).includes("DOWN received"),
+      cssHasInputDiagnostic: (await css.text()).includes(".guided-input-debug"),
+      wasmJsCached: !!wasmJs,
+      wasmCached: !!wasm
+    };
+  });
+  assert.ok(cached.keys.includes("drawmaster-studio-v33"), "the updated cache version must control the page");
+  assert.ok(cached.appHasInputDiagnostic, "the cache must serve the new canvas event controller");
+  assert.ok(cached.cssHasInputDiagnostic, "the cache must serve the new input diagnostic styles");
+  assert.ok(cached.wasmJsCached && cached.wasmCached, "the packaged ProCraft JS and WASM must be cached");
+  assert.deepEqual(errors, []);
   await context.close();
 });

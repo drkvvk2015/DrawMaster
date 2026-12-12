@@ -29,6 +29,7 @@ function redraw(){
  for(const s of strokes){
   const pts=s.points||[];if(!pts.length)continue;
   ctx.globalCompositeOperation=s.tool==="eraser"?"destination-out":"source-over";ctx.strokeStyle=s.color;ctx.fillStyle=s.color;ctx.lineCap="round";ctx.lineJoin="round";
+  if(window.DrawMasterProCraft?.renderStamps?.(ctx,s))continue;
   if(pts.length===1){const p=pts[0],w=s.tool==="eraser"?s.size*2:(p.width||s.size);ctx.beginPath();ctx.arc(p.x,p.y,Math.max(.5,w/2),0,Math.PI*2);ctx.fill();continue;}
   const smoothing=Math.max(0,Math.min(1,Number(s.smoothing)||0));ctx.globalAlpha=s.opacity??1;ctx.lineCap="round";ctx.lineJoin="round";
   if(s.brush==="soft"){ctx.shadowColor=s.color;ctx.shadowBlur=Math.max(1,s.size*.8)}
@@ -39,18 +40,39 @@ function redraw(){
 }
 function saveDrawing(){try{localStorage.setItem("dm-drawing-"+current.id,JSON.stringify(strokes));return true}catch(e){console.warn("DrawMaster could not save drawing",e);$("#feedback").textContent="Storage is full or unavailable. Export or clear older browser data before continuing.";return false}}
 function loadDrawing(){try{strokes=JSON.parse(localStorage.getItem("dm-drawing-"+current.id)||"[]")}catch{strokes=[]}redraw()}
-let active=null;
-function canvasPoint(e){const r=canvas.getBoundingClientRect(),pressure=Number.isFinite(e.pressure)?e.pressure:0;const supported=e.pointerType==="pen"&&pressure>0;return{x:(e.clientX-r.left)*canvas.width/r.width,y:(e.clientY-r.top)*canvas.height/r.height,pressure:supported?pressure:.5,width:supported?Math.max(1,(+$("#size").value)*(.28+pressure*1.45)):+$("#size").value,time:Number(e.timeStamp)||Date.now(),tiltX:Number(e.tiltX)||0,tiltY:Number(e.tiltY)||0,pressureSupported:supported};}
-let activePointerId=null;
+let active=null,activeProCraftBuilder=null;
+function setGuidedInputDebug(message){
+ const node=$("#guidedInputDebug");
+ if(node)node.textContent=message;
+}
+function canvasPoint(e){
+ const r=canvas.getBoundingClientRect();
+ const width=Math.max(1,r.width),height=Math.max(1,r.height);
+ const rawX=(Number(e.clientX)-r.left)*canvas.width/width;
+ const rawY=(Number(e.clientY)-r.top)*canvas.height/height;
+ const x=Number.isFinite(rawX)?Math.max(0,Math.min(canvas.width,rawX)):canvas.width/2;
+ const y=Number.isFinite(rawY)?Math.max(0,Math.min(canvas.height,rawY)):canvas.height/2;
+ const pressure=Number.isFinite(e.pressure)?e.pressure:0;
+ const supported=e.pointerType==="pen"&&pressure>0;
+ return{x,y,pressure:supported?pressure:.5,width:supported?Math.max(1,(+$("#size").value)*(.28+pressure*1.45)):+$("#size").value,time:Number(e.timeStamp)||Date.now(),tiltX:Number(e.tiltX)||0,tiltY:Number(e.tiltY)||0,pressureSupported:supported};
+}
+let activePointerId=null,lastNativePointerEventAt=0;
 function practiceSelectionIsActive(){return $("#dmSelectRegion")?.getAttribute("aria-pressed")==="true"}
 function setPracticeInputStatus(message){const status=$("#pencilStatus");if(status)status.textContent=message}
+function eventHitsPracticeCanvas(e){
+ const rect=canvas.getBoundingClientRect();
+ const targetIsCanvas=e.target===canvas||canvas.contains(e.target)||(typeof e.composedPath==="function"&&e.composedPath().includes(canvas));
+ const x=Number(e.clientX),y=Number(e.clientY);
+ const coordinatesInside=Number.isFinite(x)&&Number.isFinite(y)&&x>=rect.left&&x<=rect.right&&y>=rect.top&&y<=rect.bottom;
+ return {inside:targetIsCanvas||coordinatesInside,targetIsCanvas,coordinatesInside,rect};
+}
 function onGuidedPointerDown(e){
- if(practiceSelectionIsActive())return;
+ if(practiceSelectionIsActive()){setPracticeInputStatus("Selection mode is active · Turn it off to draw.");return}
  if(e.pointerType==="mouse"&&e.button!==0)return;
- e.preventDefault();
  if(activePointerId!==null)return;
+ if(typeof e.preventDefault==="function")e.preventDefault();
  activePointerId=e.pointerId;
- try{canvas.setPointerCapture(e.pointerId)}catch(error){console.warn("Guided canvas pointer capture unavailable",error)}
+ try{if(!e.syntheticInput)canvas.setPointerCapture(e.pointerId)}catch(error){console.info("Canvas pointer capture unavailable; window capture remains active.",error)}
  if(e.pointerType==="pen"&&(e.button===5||(e.buttons&32))){
   tool="eraser";
   $$("[data-tool]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.tool==="eraser")));
@@ -58,6 +80,17 @@ function onGuidedPointerDown(e){
  }
  const p=canvasPoint(e);
  active={tool,color:$("#ink").value,size:+$("#size").value,pointerType:e.pointerType||"unknown",pressureEnabled:p.pressureSupported,brush:window.DrawMasterBrushPreset?.name||"ink",smoothing:window.DrawMasterBrushPreset?.smoothing??.25,opacity:window.DrawMasterBrushPreset?.opacity??1,points:[p]};
+ activeProCraftBuilder=null;
+ if(window.DrawMasterProCraft?.isReady){
+  try{
+   activeProCraftBuilder=window.DrawMasterProCraft.createStroke(active.size,active.pointerType,active.smoothing,active.tool==="eraser");
+   if(activeProCraftBuilder){
+    active.engine="procraft";active.procraftStamps=[];
+    const initialStamps=window.DrawMasterProCraft.addSample(activeProCraftBuilder,p);
+    if(initialStamps.length)active.procraftStamps=initialStamps;
+   }
+  }catch(error){console.warn("ProCraft stroke engine unavailable for this stroke; using the DrawMaster fallback.",error);activeProCraftBuilder=null}
+ }
  strokes.push(active);
  const label=e.pointerType==="touch"?"Finger":e.pointerType==="pen"?"Stylus":e.pointerType==="mouse"?"Mouse":"Pointer";
  setPracticeInputStatus(label+" input received · Stroke started.");
@@ -65,47 +98,214 @@ function onGuidedPointerDown(e){
 }
 function onGuidedPointerMove(e){
  if(!active||e.pointerId!==activePointerId)return;
- e.preventDefault();
+ if(typeof e.preventDefault==="function")e.preventDefault();
  const coalesced=typeof e.getCoalescedEvents==="function"?e.getCoalescedEvents():null;
  const events=coalesced&&coalesced.length?coalesced:[e];
  for(const item of events){
   const p=canvasPoint(item);
   if(active.pointerType!=="pen"||!p.pressureSupported)p.width=active.size;
   active.points.push(p);
+  if(activeProCraftBuilder){
+   const stamps=window.DrawMasterProCraft.addSample(activeProCraftBuilder,p);
+   if(stamps.length)active.procraftStamps=active.procraftStamps.concat(stamps);
+  }
  }
  redraw();saveDrawing();
+ setGuidedInputDebug("Input received · "+active.points.length+" sample(s) · "+active.pointerType);
+}
+function finishActiveGuidedStroke(reason){
+ if(activePointerId===null)return false;
+ const label=active?.pointerType==="touch"?"Finger":active?.pointerType==="pen"?"Stylus":active?.pointerType==="mouse"?"Mouse":"Pointer";
+ const pointCount=active?.points?.length||0;
+ if(active){
+  if(activeProCraftBuilder){
+   try{const finalStamps=window.DrawMasterProCraft.finishStroke(activeProCraftBuilder);if(finalStamps.length)active.procraftStamps=finalStamps}
+   catch(error){console.warn("ProCraft stroke finalisation failed; retaining browser fallback samples.",error);delete active.engine;delete active.procraftStamps}
+   activeProCraftBuilder=null;
+  }
+  active=null;redraw();saveDrawing();window.DrawMasterLayers?.commitGuidedStroke?.();
+ }
+ const oldPointerId=activePointerId;
+ activePointerId=null;
+ if(reason){
+  setPracticeInputStatus(label+" input reset · Partial stroke saved ("+pointCount+" point(s)).");
+  setGuidedInputDebug("Input released · "+reason+" · pointer "+oldPointerId+" cleared.");
+ }else{
+  setPracticeInputStatus(label+" stroke saved · "+pointCount+" point(s).");
+  setGuidedInputDebug("Input received · stroke ended · "+pointCount+" point(s).");
+ }
+ return true;
 }
 function onGuidedPointerEnd(e){
  if(e.pointerId!==activePointerId)return;
- e.preventDefault();
- const label=active?.pointerType==="touch"?"Finger":active?.pointerType==="pen"?"Stylus":active?.pointerType==="mouse"?"Mouse":"Pointer";
- const pointCount=active?.points?.length||0;
- if(active){active=null;saveDrawing();window.DrawMasterLayers?.commitGuidedStroke?.()}
- activePointerId=null;
- setPracticeInputStatus(label+" stroke saved · "+pointCount+" point(s).");
+ if(typeof e.preventDefault==="function")e.preventDefault();
+ finishActiveGuidedStroke(null);
 }
-// One central input controller owns the guided canvas pointer sequence.
-// This runs before canvas-level Studio plugins, so a sibling overlay cannot
-// steal a stroke. Selection mode is deliberately left to the transform tool.
-function pointIsInsidePracticeCanvas(e){
- const r=canvas.getBoundingClientRect();
- return e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom;
-}
-document.addEventListener("pointerdown",e=>{
- if(!pointIsInsidePracticeCanvas(e)||practiceSelectionIsActive())return;
- if(e.pointerType==="mouse"&&e.button!==0)return;
+// Capture at window level before document or canvas plug-ins, then retain a direct canvas
+// fallback for browsers/extensions that interfere with document-level event routing.
+const handledGuidedDownEvents=new WeakSet();
+function handleGuidedPointerDown(e,source){
+ if(!e||typeof e!=="object"||handledGuidedDownEvents.has(e))return;
+ const hit=eventHitsPracticeCanvas(e);
+ if(!hit.inside)return;
+ handledGuidedDownEvents.add(e);
+ const kind=e.pointerType||"unknown";
+ if(!e.syntheticInput)lastNativePointerEventAt=Date.now();
+ setGuidedInputDebug("DOWN received · "+kind+" · "+(source||"window")+
+  " · hit="+(hit.targetIsCanvas?"canvas":"canvas bounds")+
+  " · "+Math.round(Number(e.clientX)||0)+","+Math.round(Number(e.clientY)||0));
+ if(practiceSelectionIsActive()){setPracticeInputStatus("Selection mode is active · Turn it off to draw.");return}
+ if(kind==="mouse"&&e.button!==0)return;
+ if(activePointerId!==null)return;
  window.DrawMasterLayers?.beginGuidedStroke?.();
  onGuidedPointerDown(e);
+}
+function handleGuidedPointerMove(e){
+ if(activePointerId===e.pointerId){lastNativePointerEventAt=Date.now();onGuidedPointerMove(e)}
+}
+function handleGuidedPointerEnd(e){
+ if(activePointerId===e.pointerId)onGuidedPointerEnd(e);
+}
+let guidedPointerWatchdog=null;
+function armGuidedPointerWatchdog(){
+ if(guidedPointerWatchdog!==null)clearTimeout(guidedPointerWatchdog);
+ guidedPointerWatchdog=setTimeout(()=>{
+  guidedPointerWatchdog=null;
+  finishActiveGuidedStroke("No pointer activity for 45 seconds");
+ },45000);
+}
+function clearGuidedPointerWatchdog(){
+ if(guidedPointerWatchdog!==null)clearTimeout(guidedPointerWatchdog);
+ guidedPointerWatchdog=null;
+}
+const originalGuidedPointerDown=onGuidedPointerDown;
+onGuidedPointerDown=function(e){
+ originalGuidedPointerDown(e);
+ if(activePointerId===e.pointerId)armGuidedPointerWatchdog();
+};
+const originalGuidedPointerMove=onGuidedPointerMove;
+onGuidedPointerMove=function(e){
+ originalGuidedPointerMove(e);
+ if(activePointerId===e.pointerId)armGuidedPointerWatchdog();
+};
+const originalGuidedPointerEnd=onGuidedPointerEnd;
+onGuidedPointerEnd=function(e){
+ originalGuidedPointerEnd(e);
+ if(activePointerId===null)clearGuidedPointerWatchdog();
+};
+window.addEventListener("pointerdown",e=>{
+ let recoveredOrphan=false;
+ if(activePointerId!==null){
+  // A second finger is deliberately ignored; a fresh primary down (even with a reused
+  // pointerId, as Chrome does for mouse input) means the previous sequence was orphaned.
+  if(e.pointerType==="touch"&&e.isPrimary===false){
+   setGuidedInputDebug("Additional touch pointer ignored · one-finger drawing is active.");
+   return;
+  }
+  finishActiveGuidedStroke("A new pointerdown arrived before the previous pointer ended");
+  clearGuidedPointerWatchdog();
+  recoveredOrphan=true;
+ }
+ handleGuidedPointerDown(e,"window-capture");
+ if(recoveredOrphan&&activePointerId===e.pointerId){
+  setGuidedInputDebug("Pointer lock recovered · new "+(e.pointerType||"pointer")+" input started.");
+ }
 },{capture:true,passive:false});
-document.addEventListener("pointermove",e=>{
- if(activePointerId===e.pointerId)onGuidedPointerMove(e);
-},{capture:true,passive:false});
+window.addEventListener("pointermove",handleGuidedPointerMove,{capture:true,passive:false});
 ["pointerup","pointercancel","lostpointercapture"].forEach(name=>{
- document.addEventListener(name,e=>{
-  if(activePointerId===e.pointerId)onGuidedPointerEnd(e);
+ window.addEventListener(name,e=>{
+  handleGuidedPointerEnd(e);
+  if(activePointerId===null)clearGuidedPointerWatchdog();
  },{capture:true,passive:false});
 });
-$$("[data-tool]").forEach(b=>b.onclick=()=>{tool=b.dataset.tool;$$("[data-tool]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));const status=$("#pencilStatus");if(status)status.textContent=tool==="eraser"?"Eraser selected":"Pen selected"});$("#undo").onclick=()=>{strokes.pop();redraw();saveDrawing()};$("#clear").onclick=()=>{strokes=[];redraw();saveDrawing()};
+canvas.addEventListener("pointerdown",e=>handleGuidedPointerDown(e,"canvas-fallback"),{passive:false});
+canvas.addEventListener("pointermove",handleGuidedPointerMove,{passive:false});
+["pointerup","pointercancel"].forEach(name=>canvas.addEventListener(name,handleGuidedPointerEnd,{passive:false}));
+window.addEventListener("blur",()=>{finishActiveGuidedStroke("Window lost focus");clearGuidedPointerWatchdog()});
+window.addEventListener("pagehide",()=>{finishActiveGuidedStroke("Page is being hidden");clearGuidedPointerWatchdog()});
+document.addEventListener("visibilitychange",()=>{if(document.hidden){finishActiveGuidedStroke("Document became hidden");clearGuidedPointerWatchdog()}});
+window.DrawMasterInputDiagnostics=Object.freeze({
+ get pointerActive(){return activePointerId!==null},
+ get selectionActive(){return practiceSelectionIsActive()},
+ get status(){return $("#guidedInputDebug")?.textContent||"Input diagnostic unavailable"},
+ reset(reason="Manual input reset"){
+  finishActiveGuidedStroke(reason);
+  clearGuidedPointerWatchdog();
+ }
+});
+window.addEventListener("keydown",e=>{
+ if(e.key==="Escape"){
+  window.DrawMasterSelectionMode?.setEnabled(false);
+  window.DrawMasterInputDiagnostics?.reset("Escape key reset");
+ }
+});
+// Independent native-event fallbacks. Android Chrome normally emits Pointer Events first;
+// if a browser/webview drops those events, raw Touch Events can still drive this canvas.
+const legacyTouchId=-2147483000,legacyMouseId=-2147483001;
+let activeTouchIdentifier=null;
+function makeLegacyInput(type,pointerId,pointerType,point){
+ return {
+  type,pointerId,pointerType,syntheticInput:true,button:0,buttons:type==="pointerup"?0:1,
+  clientX:point?.clientX??0,clientY:point?.clientY??0,
+  pressure:point?.force>0?point.force:.5,timeStamp:performance.now(),
+  tiltX:0,tiltY:0,target:point?.target||canvas,
+  preventDefault(){},getCoalescedEvents(){return []}
+ };
+}
+window.addEventListener("touchstart",e=>{
+ const touch=e.changedTouches?.[0];
+ if(!touch||!eventHitsPracticeCanvas({target:touch.target||canvas,clientX:touch.clientX,clientY:touch.clientY}).inside)return;
+ // Pointer Events fire before touchstart in current Chrome. Ignore the matching native
+ // contact, but fall back to Touch Events when no PointerEvent claimed the canvas.
+ if(activePointerId===legacyTouchId)return;
+ if(activePointerId!==null)return;
+ if(Date.now()-lastNativePointerEventAt<120)return;
+ if(practiceSelectionIsActive()){setPracticeInputStatus("Selection mode is active · Turn it off to draw.");return}
+ e.preventDefault();
+ activeTouchIdentifier=touch.identifier;
+ if(activePointerId!==null)finishActiveGuidedStroke("orphaned pointer replaced by Touch Events");
+ const pseudo=makeLegacyInput("pointerdown",legacyTouchId,"touch",touch);
+ handleGuidedPointerDown(pseudo,"touch-event-fallback");
+},{capture:true,passive:false});
+window.addEventListener("touchmove",e=>{
+ if(activePointerId!==legacyTouchId)return;
+ const touch=[...(e.changedTouches||[])].find(item=>item.identifier===activeTouchIdentifier);
+ if(!touch)return;
+ e.preventDefault();onGuidedPointerMove(makeLegacyInput("pointermove",legacyTouchId,"touch",touch));
+},{capture:true,passive:false});
+["touchend","touchcancel"].forEach(name=>window.addEventListener(name,e=>{
+ if(activePointerId!==legacyTouchId)return;
+ const touch=[...(e.changedTouches||[])].find(item=>item.identifier===activeTouchIdentifier)||e.changedTouches?.[0];
+ e.preventDefault();
+ onGuidedPointerEnd(makeLegacyInput(name==="touchend"?"pointerup":"pointercancel",legacyTouchId,"touch",touch));
+ activeTouchIdentifier=null;
+},{capture:true,passive:false}));
+
+// A mouse-event fallback covers embedded webviews/extensions that fail to surface
+// Pointer Events. The short timestamp guard prevents duplicate native mouse strokes.
+window.addEventListener("mousedown",e=>{
+ const hit=eventHitsPracticeCanvas(e);
+ if(!hit.inside||e.button!==0||Date.now()-lastNativePointerEventAt<120)return;
+ if(practiceSelectionIsActive()){setPracticeInputStatus("Selection mode is active · Turn it off to draw.");return}
+ if(activePointerId!==null)finishActiveGuidedStroke("orphaned pointer replaced by mouse events");
+ const pseudo=makeLegacyInput("pointerdown",legacyMouseId,"mouse",e);
+ handleGuidedPointerDown(pseudo,"mouse-event-fallback");
+},{capture:true,passive:false});
+window.addEventListener("mousemove",e=>{
+ if(activePointerId!==legacyMouseId)return;
+ onGuidedPointerMove(makeLegacyInput("pointermove",legacyMouseId,"mouse",e));
+},{capture:true,passive:false});
+window.addEventListener("mouseup",e=>{
+ if(activePointerId!==legacyMouseId)return;
+ onGuidedPointerEnd(makeLegacyInput("pointerup",legacyMouseId,"mouse",e));
+},{capture:true,passive:false});
+
+$$("[data-tool]").forEach(b=>b.onclick=()=>{
+ tool=b.dataset.tool;
+ window.DrawMasterSelectionMode?.setEnabled(false);
+ $$("[data-tool]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));
+ const status=$("#pencilStatus");if(status)status.textContent=tool==="eraser"?"Eraser selected · Selection mode off":"Pen selected · Selection mode off";
+});$("#undo").onclick=()=>{strokes.pop();redraw();saveDrawing()};$("#clear").onclick=()=>{strokes=[];redraw();saveDrawing()};
 $("#check").onclick=()=>{const count=strokes.reduce((n,s)=>n+s.points.length,0);$("#feedback").textContent=count<4?"Add a few strokes first.":"Practice activity detected. Compare your drawing with the guide; this is not an AI accuracy score."};
 function finish(){const newlyCompleted=!state.done.includes(current.id);if(newlyCompleted)state.done.push(current.id);save();if(newlyCompleted&&window.DrawMasterAcademyBridge?.lessonCompleted)window.DrawMasterAcademyBridge.lessonCompleted(current.id);view("home")}
 $("#prev").onclick=()=>{step=Math.max(0,step-1);renderLesson()};$("#next").onclick=()=>step<current.steps.length-1?(step++,renderLesson()):finish();$("#continue").onclick=()=>open(lessons.find(l=>!state.done.includes(l.id))||lessons[0]);$$("[data-home]").forEach(b=>b.onclick=()=>view("home"));
@@ -153,9 +353,7 @@ $("#savePng")?.addEventListener("click",()=>{
   else $("#feedback").textContent="PNG export failed. Please try again.";
  },"image/png");
 });
-$$( "[data-tool]" ).forEach(b=>b.addEventListener("click",()=>{
- $$( "[data-tool]" ).forEach(x=>x.setAttribute("aria-pressed",String(x===b)));
-}));
+
 
 
 // Learner profiles and teacher follow-up assessment (device-local prototype; no authentication or cloud sync).

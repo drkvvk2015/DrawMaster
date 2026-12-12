@@ -80,7 +80,24 @@
   canvas.addEventListener("pointerdown",onDown,true);canvas.addEventListener("pointermove",onMove,true);canvas.addEventListener("pointerup",onUp,true);canvas.addEventListener("pointercancel",()=>{start=null;lasso=[];paint()},true);
   const resizeOverlay=()=>{overlay.width=canvas.width;overlay.height=canvas.height;overlay.style.top=canvas.offsetTop+"px";overlay.style.left=canvas.offsetLeft+"px";overlay.style.width=canvas.clientWidth+"px";overlay.style.height=canvas.clientHeight+"px";paint()};
   if(typeof ResizeObserver!=="undefined")new ResizeObserver(resizeOverlay).observe(canvas);window.addEventListener("resize",resizeOverlay);
-  select.onclick=()=>{enabled=!enabled;select.setAttribute("aria-pressed",String(enabled));select.textContent=enabled?"Finish selection":"Select region";status.textContent=enabled?"Drag on the canvas to select strokes.":"Selection mode off.";};
+  function setSelectionEnabled(value){
+   enabled=!!value;
+   select.setAttribute("aria-pressed",String(enabled));
+   select.textContent=enabled?"Finish selection":"Select region";
+   status.textContent=enabled?"Selection mode active · Drag on the canvas to select strokes.":"Selection mode off · Drawing is enabled.";
+   if(!enabled){start=null;rect=null;lasso=[];paint()}
+   return enabled;
+  }
+  select.setAttribute("aria-pressed","false");
+  select.onclick=()=>setSelectionEnabled(!enabled);
+  root.DrawMasterSelectionMode={
+   get enabled(){return enabled},
+   setEnabled(value){return setSelectionEnabled(value)}
+  };
+  const lesson=document.querySelector("#lesson");
+  if(lesson&&typeof MutationObserver!=="undefined"){
+   new MutationObserver(()=>{if(lesson.hidden&&enabled)setSelectionEnabled(false)}).observe(lesson,{attributes:true,attributeFilter:["hidden"]});
+  }
   clear.onclick=reset;
   function flip(horizontal){
    if(!indices.length||!selectedLayerId){status.textContent="Select one or more strokes first.";return}
