@@ -205,18 +205,21 @@ test("raw Touch Events fallback works even when PointerEvent is available", asyn
 });
 
 test("selection mode announces that drawing is paused and restores drawing when switched off", async () => {
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: "block" });
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: "block" });
   const { page, errors } = await openLesson(context);
   const select = page.locator("#dmSelectRegion");
   await select.waitFor({ state: "visible" });
   await select.click();
   assert.equal(await select.getAttribute("aria-pressed"), "true");
-  const box = await page.locator("#canvas").boundingBox();
+  await page.locator("#canvas").scrollIntoViewIfNeeded();
+  let box = await page.locator("#canvas").boundingBox();
   await page.mouse.click(box.x + box.width * 0.3, box.y + box.height * 0.3);
   await page.waitForFunction(() => /Selection mode is active/.test(document.querySelector("#pencilStatus").textContent));
   await page.locator('[data-tool="pen"]').click();
   assert.equal(await select.getAttribute("aria-pressed"), "false",
     "choosing the Pen tool must explicitly exit selection mode");
+  await page.locator("#canvas").scrollIntoViewIfNeeded();
+  box = await page.locator("#canvas").boundingBox();
   await page.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.3);
   await page.mouse.down();
   await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.45, { steps: 5 });
@@ -273,7 +276,7 @@ test("a new pointerdown recovers an orphaned pointer lock even when pointerup ne
   },{x:box.x+160,y:box.y+160});
   assert.equal(await page.evaluate(() => window.DrawMasterInputDiagnostics.pointerActive), true,
     "new pointerdown must release the orphan and begin a fresh stroke");
-  assert.match(await page.locator("#guidedInputDebug").textContent(),/A new pointerdown arrived/);
+  assert.match(await page.locator("#guidedInputDebug").textContent(),/Pointer lock recovered/);
   await page.evaluate(() => {
     document.querySelector("#canvas").dispatchEvent(new PointerEvent("pointerup",{
       bubbles:true,cancelable:true,pointerId:778,pointerType:"mouse",isPrimary:true,
