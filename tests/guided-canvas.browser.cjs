@@ -254,7 +254,7 @@ test("packaged service worker installs the current canvas code and ProCraft WASM
       wasmCached: !!wasm
     };
   });
-  assert.ok(cached.keys.includes("drawmaster-studio-v32"), "the updated cache version must control the page");
+  assert.ok(cached.keys.includes("drawmaster-studio-v33"), "the updated cache version must control the page");
   assert.ok(cached.appHasInputDiagnostic, "the cache must serve the new canvas event controller");
   assert.ok(cached.cssHasInputDiagnostic, "the cache must serve the new input diagnostic styles");
   assert.ok(cached.wasmJsCached && cached.wasmCached, "the packaged ProCraft JS and WASM must be cached");
