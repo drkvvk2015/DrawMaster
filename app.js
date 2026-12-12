@@ -113,9 +113,8 @@ function onGuidedPointerMove(e){
  redraw();saveDrawing();
  setGuidedInputDebug("Input received · "+active.points.length+" sample(s) · "+active.pointerType);
 }
-function onGuidedPointerEnd(e){
- if(e.pointerId!==activePointerId)return;
- if(typeof e.preventDefault==="function")e.preventDefault();
+function finishActiveGuidedStroke(reason){
+ if(activePointerId===null)return false;
  const label=active?.pointerType==="touch"?"Finger":active?.pointerType==="pen"?"Stylus":active?.pointerType==="mouse"?"Mouse":"Pointer";
  const pointCount=active?.points?.length||0;
  if(active){
@@ -126,9 +125,21 @@ function onGuidedPointerEnd(e){
   }
   active=null;redraw();saveDrawing();window.DrawMasterLayers?.commitGuidedStroke?.();
  }
+ const oldPointerId=activePointerId;
  activePointerId=null;
- setPracticeInputStatus(label+" stroke saved · "+pointCount+" point(s).");
- setGuidedInputDebug("Input received · stroke ended · "+pointCount+" point(s).");
+ if(reason){
+  setPracticeInputStatus(label+" input reset · Partial stroke saved ("+pointCount+" point(s)).");
+  setGuidedInputDebug("Input released · "+reason+" · pointer "+oldPointerId+" cleared.");
+ }else{
+  setPracticeInputStatus(label+" stroke saved · "+pointCount+" point(s).");
+  setGuidedInputDebug("Input received · stroke ended · "+pointCount+" point(s).");
+ }
+ return true;
+}
+function onGuidedPointerEnd(e){
+ if(e.pointerId!==activePointerId)return;
+ if(typeof e.preventDefault==="function")e.preventDefault();
+ finishActiveGuidedStroke(null);
 }
 // Capture at window level before document or canvas plug-ins, then retain a direct canvas
 // fallback for browsers/extensions that interfere with document-level event routing.
@@ -154,14 +165,53 @@ function handleGuidedPointerMove(e){
 function handleGuidedPointerEnd(e){
  if(activePointerId===e.pointerId)onGuidedPointerEnd(e);
 }
-window.addEventListener("pointerdown",e=>handleGuidedPointerDown(e,"window-capture"),{capture:true,passive:false});
+let guidedPointerWatchdog=null;
+function armGuidedPointerWatchdog(){
+ if(guidedPointerWatchdog!==null)clearTimeout(guidedPointerWatchdog);
+ guidedPointerWatchdog=setTimeout(()=>{
+  guidedPointerWatchdog=null;
+  finishActiveGuidedStroke("No pointer activity for 45 seconds");
+ },45000);
+}
+function clearGuidedPointerWatchdog(){
+ if(guidedPointerWatchdog!==null)clearTimeout(guidedPointerWatchdog);
+ guidedPointerWatchdog=null;
+}
+const originalGuidedPointerDown=onGuidedPointerDown;
+onGuidedPointerDown=function(e){
+ originalGuidedPointerDown(e);
+ if(activePointerId===e.pointerId)armGuidedPointerWatchdog();
+};
+const originalGuidedPointerMove=onGuidedPointerMove;
+onGuidedPointerMove=function(e){
+ originalGuidedPointerMove(e);
+ if(activePointerId===e.pointerId)armGuidedPointerWatchdog();
+};
+const originalGuidedPointerEnd=onGuidedPointerEnd;
+onGuidedPointerEnd=function(e){
+ originalGuidedPointerEnd(e);
+ clearGuidedPointerWatchdog();
+};
+window.addEventListener("pointerdown",e=>{
+ if(activePointerId!==null&&e.pointerId!==activePointerId){
+  finishActiveGuidedStroke("A new pointer started before the previous pointer ended");
+  clearGuidedPointerWatchdog();
+ }
+ handleGuidedPointerDown(e,"window-capture");
+},{capture:true,passive:false});
 window.addEventListener("pointermove",handleGuidedPointerMove,{capture:true,passive:false});
 ["pointerup","pointercancel","lostpointercapture"].forEach(name=>{
- window.addEventListener(name,handleGuidedPointerEnd,{capture:true,passive:false});
+ window.addEventListener(name,e=>{
+  handleGuidedPointerEnd(e);
+  if(activePointerId===null)clearGuidedPointerWatchdog();
+ },{capture:true,passive:false});
 });
 canvas.addEventListener("pointerdown",e=>handleGuidedPointerDown(e,"canvas-fallback"),{passive:false});
 canvas.addEventListener("pointermove",handleGuidedPointerMove,{passive:false});
 ["pointerup","pointercancel"].forEach(name=>canvas.addEventListener(name,handleGuidedPointerEnd,{passive:false}));
+window.addEventListener("blur",()=>{finishActiveGuidedStroke("Window lost focus");clearGuidedPointerWatchdog()});
+window.addEventListener("pagehide",()=>{finishActiveGuidedStroke("Page is being hidden");clearGuidedPointerWatchdog()});
+document.addEventListener("visibilitychange",()=>{if(document.hidden){finishActiveGuidedStroke("Document became hidden");clearGuidedPointerWatchdog()}});
 // Very old touch browsers without Pointer Events receive a direct Touch Events adapter.
 if(!("PointerEvent" in window)){
  const legacyId=-2147483000;
