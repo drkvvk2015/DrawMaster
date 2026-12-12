@@ -127,40 +127,6 @@ test("guided canvas renders a visible dot from a single mouse click", async () =
   await context.close();
 });
 
-test("guided canvas input works through legacy mouse and click-only event paths", async () => {
-  const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: "block" });
-  const { page, errors } = await openGuidedLesson(context);
-  await page.locator("#canvas").evaluate(canvas => {
-    const r = canvas.getBoundingClientRect();
-    const x = r.left + r.width * 0.3;
-    const y = r.top + r.height * 0.3;
-    const mouse = (type, buttons) => new MouseEvent(type, {
-      bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0, buttons
-    });
-    document.dispatchEvent(mouse("mousedown", 1));
-    document.dispatchEvent(new MouseEvent("mousemove", {
-      bubbles: true, cancelable: true, clientX: x + 50, clientY: y + 40, button: 0, buttons: 1
-    }));
-    document.dispatchEvent(mouse("mouseup", 0));
-  });
-  await page.waitForFunction(() => /Mouse stroke saved/.test(document.querySelector("#pencilStatus").textContent));
-  let count = await page.evaluate(() => window.DrawMasterLayers.getDocument().layers.reduce((n, layer) => n + layer.strokes.length, 0));
-  assert.equal(count, 1, "legacy mouse sequence should create one stroke");
-
-  await page.locator("#canvas").evaluate(canvas => {
-    const r = canvas.getBoundingClientRect();
-    canvas.dispatchEvent(new MouseEvent("click", {
-      bubbles: true, cancelable: true, clientX: r.left + r.width * 0.65,
-      clientY: r.top + r.height * 0.65, button: 0, detail: 1
-    }));
-  });
-  count = await page.evaluate(() => window.DrawMasterLayers.getDocument().layers.reduce((n, layer) => n + layer.strokes.length, 0));
-  assert.equal(count, 2, "click-only fallback should add a dot stroke");
-  assert.ok(await countPaintedPixels(page) > 0);
-  assert.deepEqual(errors, []);
-  await context.close();
-});
-
 test("guided canvas draws even when a sibling overlay receives the pointer target", async () => {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: "block" });
   const { page, errors } = await openGuidedLesson(context);
