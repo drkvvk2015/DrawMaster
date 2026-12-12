@@ -12,7 +12,7 @@ export CARGO_HOME="${CARGO_HOME:-$HOME/.cargo}"
 export RUSTUP_HOME="${RUSTUP_HOME:-$HOME/.rustup}"
 mkdir -p "$CARGO_HOME/bin"
 
-if ! command -v rustup >/dev/null 2>&1; then
+if [[ ! -x "$CARGO_HOME/bin/rustup" ]]; then
   curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
     | sh -s -- -y --profile minimal --default-toolchain 1.95.0
 fi
