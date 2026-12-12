@@ -41,4 +41,13 @@ fi
 "$CARGO_HOME/bin/wasm-pack" build procraft-wasm --target web --release --out-dir pkg --out-name drawmaster_procraft_wasm
 test -s procraft-wasm/pkg/drawmaster_procraft_wasm.js
 test -s procraft-wasm/pkg/drawmaster_procraft_wasm_bg.wasm
-echo "ProCraft WebAssembly browser package built successfully."
+
+# Publish only browser assets; do not include Cargo's source/build cache in the static output.
+output_dir="${VERCEL_OUTPUT_DIR:-dist}"
+rm -rf "$output_dir"
+mkdir -p "$output_dir" "$output_dir/assets" "$output_dir/procraft-wasm/pkg"
+cp -- *.html *.css *.js *.webmanifest "$output_dir/"
+cp -R assets/. "$output_dir/assets/"
+cp -R procraft-wasm/pkg/. "$output_dir/procraft-wasm/pkg/"
+
+echo "ProCraft WebAssembly browser package built successfully into $output_dir."
