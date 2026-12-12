@@ -75,10 +75,23 @@ async function openLesson(context) {
 
 async function inspectProCraftStroke(page) {
   return page.evaluate(() => {
-    const saved = JSON.parse(localStorage.getItem("dm-drawing-" + current.id) || "[]");
+    const savedKey = "dm-drawing-" + current.id;
+    const savedRaw = localStorage.getItem(savedKey);
+    const saved = JSON.parse(savedRaw || "[]");
     const stroke = saved.find(item => item.engine === "procraft");
     const layers = window.DrawMasterLayers.getDocument().layers;
-    const layerStroke = layers.flatMap(layer => layer.strokes).find(item => item.engine === "procraft");
+    const layerStrokes = layers.flatMap(layer => layer.strokes);
+    const layerStroke = layerStrokes.find(item => item.engine === "procraft");
+    const diagnostics = {
+      currentId: current.id,
+      savedKey,
+      localStorageKeys: Object.keys(localStorage).filter(key => key.startsWith("dm-drawing-")),
+      savedCount: saved.length,
+      savedMeta: saved.map(item => ({engine:item.engine,points:item.points?.length,stamps:item.procraftStamps?.length})),
+      liveMeta: strokes.map(item => ({engine:item.engine,points:item.points?.length,stamps:item.procraftStamps?.length})),
+      layerMeta: layerStrokes.map(item => ({engine:item.engine,points:item.points?.length,stamps:item.procraftStamps?.length})),
+      input: document.querySelector("#guidedInputDebug")?.textContent || ""
+    };
     const pixels = document.querySelector("#canvas").getContext("2d")
       .getImageData(0, 0, 1200, 900).data;
     let painted = 0;
@@ -92,6 +105,7 @@ async function inspectProCraftStroke(page) {
       inputDiagnostic: document.querySelector("#guidedInputDebug")?.textContent || "",
       stroke,
       layerStroke,
+      diagnostics,
       painted
     };
   });
@@ -100,7 +114,7 @@ async function inspectProCraftStroke(page) {
 function assertProCraftResult(result, consoleMessages = []) {
   const diagnostics = JSON.stringify({status:result.engineStatus,error:result.engineError,consoleMessages});
   assert.equal(result.revision, "b87e46843b9886d3769586dd6bd41aaba6deb9cd", diagnostics);
-  assert.ok(result.stroke, "completed browser stroke must persist the ProCraft engine marker; " + diagnostics);
+  assert.ok(result.stroke, "completed browser stroke must persist the ProCraft engine marker; " + diagnostics + " · actual=" + JSON.stringify(result.diagnostics));
   assert.ok(Array.isArray(result.stroke.procraftStamps));
   assert.ok(result.stroke.procraftStamps.length >= 7);
   assert.equal(result.stroke.procraftStamps.length % 7, 0);
