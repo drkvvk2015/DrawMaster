@@ -75,7 +75,7 @@ function onGuidedPointerDown(e){
  try{if(!e.syntheticInput)canvas.setPointerCapture(e.pointerId)}catch(error){console.info("Canvas pointer capture unavailable; window capture remains active.",error)}
  if(e.pointerType==="pen"&&(e.button===5||(e.buttons&32))){
   tool="eraser";
-  $$("[data-tool]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.tool==="eraser")));
+  $$$("[data-tool]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.tool==="eraser")));
   setPracticeInputStatus("Stylus eraser input received · Drawing on the guided canvas.");
  }
  const p=canvasPoint(e);
@@ -295,10 +295,10 @@ window.addEventListener("mouseup",e=>{
  onGuidedPointerEnd(makeLegacyInput("pointerup",legacyMouseId,"mouse",e));
 },{capture:true,passive:false});
 
-$("[data-tool]").forEach(b=>b.onclick=()=>{
+$$("[data-tool]").forEach(b=>b.onclick=()=>{
  tool=b.dataset.tool;
  window.DrawMasterSelectionMode?.setEnabled(false);
- $("[data-tool]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));
+ $$("[data-tool]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));
  const status=$("#pencilStatus");if(status)status.textContent=tool==="eraser"?"Eraser selected · Selection mode off":"Pen selected · Selection mode off";
 });$("#undo").onclick=()=>{strokes.pop();redraw();saveDrawing()};$("#clear").onclick=()=>{strokes=[];redraw();saveDrawing()};
 $("#check").onclick=()=>{const count=strokes.reduce((n,s)=>n+s.points.length,0);$("#feedback").textContent=count<4?"Add a few strokes first.":"Practice activity detected. Compare your drawing with the guide; this is not an AI accuracy score."};
