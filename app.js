@@ -212,6 +212,15 @@ canvas.addEventListener("pointermove",handleGuidedPointerMove,{passive:false});
 window.addEventListener("blur",()=>{finishActiveGuidedStroke("Window lost focus");clearGuidedPointerWatchdog()});
 window.addEventListener("pagehide",()=>{finishActiveGuidedStroke("Page is being hidden");clearGuidedPointerWatchdog()});
 document.addEventListener("visibilitychange",()=>{if(document.hidden){finishActiveGuidedStroke("Document became hidden");clearGuidedPointerWatchdog()}});
+window.DrawMasterInputDiagnostics=Object.freeze({
+ get pointerActive(){return activePointerId!==null},
+ get selectionActive(){return practiceSelectionIsActive()},
+ get status(){return $("#guidedInputDebug")?.textContent||"Input diagnostic unavailable"},
+ reset(reason="Manual input reset"){
+  finishActiveGuidedStroke(reason);
+  clearGuidedPointerWatchdog();
+ }
+});
 // Very old touch browsers without Pointer Events receive a direct Touch Events adapter.
 if(!("PointerEvent" in window)){
  const legacyId=-2147483000;
