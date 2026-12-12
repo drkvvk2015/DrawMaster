@@ -73,7 +73,27 @@ test("guided canvas and all canvas wrappers disable browser gestures and overlay
 
 test("service worker rotates the cache when guided canvas input code changes", () => {
   const sw = fs.readFileSync("sw.js", "utf8");
-  assert.match(sw, /drawmaster-studio-v32/);
+  assert.match(sw, /drawmaster-studio-v33/);
   assert.match(sw, /procraft-wasm\/pkg\/drawmaster_procraft_wasm_bg\.wasm/);
   assert.match(sw, /OPTIONAL_FILES\.map\(file=>cache\.add\(file\)\.catch\(\(\)=>null\)\)/);
+});
+
+test("Android Touch Events fallback remains available when PointerEvent exists",()=>{
+ const app=fs.readFileSync("app.js","utf8");
+ assert.match(app,/window\.addEventListener\("touchstart"/);
+ assert.match(app,/window\.addEventListener\("touchmove"/);
+ assert.match(app,/\["touchend","touchcancel"\]\.forEach/);
+ assert.match(app,/touch-event-fallback/);
+ assert.doesNotMatch(app,/if\(!\("PointerEvent" in window\)\)\{/);
+});
+test("mouse fallback and explicit selection-mode recovery are available",()=>{
+ const app=fs.readFileSync("app.js","utf8");
+ const transform=fs.readFileSync("studio-transform.js","utf8");
+ assert.match(app,/window\.addEventListener\("mousedown"/);
+ assert.match(app,/window\.addEventListener\("mousemove"/);
+ assert.match(app,/window\.addEventListener\("mouseup"/);
+ assert.match(app,/DrawMasterSelectionMode\?\.setEnabled\(false\)/);
+ assert.match(transform,/root\.DrawMasterSelectionMode=/);
+ assert.match(transform,/select\.setAttribute\("aria-pressed","false"\)/);
+ assert.match(transform,/Selection mode active/);
 });
