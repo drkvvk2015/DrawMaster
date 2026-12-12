@@ -8,22 +8,42 @@ test("guided canvas uses the NodeList helper for all tool buttons", () => {
   assert.doesNotMatch(app, /(?<!\$)\$\(["']\[data-tool\]["']\)\.forEach/);
 });
 
-test("guided canvas input is centrally routed before canvas plug-ins", () => {
+test("guided canvas input is captured at window and canvas fallback levels", () => {
   const app = fs.readFileSync("app.js", "utf8");
   for (const eventName of ["pointerup", "pointercancel", "lostpointercapture"]) {
     assert.ok(app.includes('"' + eventName + '"'), "missing " + eventName);
   }
-  assert.match(app, /document\.addEventListener\("pointerdown",e=>\{/);
-  assert.match(app, /document\.addEventListener\("pointermove",e=>\{/);
-  assert.match(app, /pointIsInsidePracticeCanvas\(e\)/);
+  assert.match(app, /window\.addEventListener\("pointerdown"/);
+  assert.match(app, /window\.addEventListener\("pointermove"/);
+  assert.match(app, /canvas\.addEventListener\("pointerdown"/);
+  assert.match(app, /eventHitsPracticeCanvas\(e\)/);
   assert.match(app, /window\.DrawMasterLayers\?\.beginGuidedStroke\?\.\(\)/);
   assert.match(app, /window\.DrawMasterLayers\?\.commitGuidedStroke\?\.\(\)/);
-  assert.doesNotMatch(app, /canvas\.addEventListener\("pointerdown",onGuidedPointerDown/);
   assert.match(app, /canvas\.setPointerCapture\(e\.pointerId\)/);
   assert.match(app, /practiceSelectionIsActive\(\)/);
   assert.match(app, /e\.getCoalescedEvents/);
-  assert.match(app, /\(e\.clientX-r\.left\)\*canvas\.width\/r\.width/);
-  assert.match(app, /\(e\.clientY-r\.top\)\*canvas\.height\/r\.height/);
+  assert.match(app, /Number\.isFinite\(rawX\)/);
+  assert.match(app, /Number\.isFinite\(rawY\)/);
+});
+
+test("guided input releases stuck pointers on blur, pagehide, hidden document, and idle timeout", () => {
+  const app = fs.readFileSync("app.js", "utf8");
+  assert.match(app, /function finishActiveGuidedStroke\(reason\)/);
+  assert.match(app, /window\.addEventListener\("blur"/);
+  assert.match(app, /window\.addEventListener\("pagehide"/);
+  assert.match(app, /document\.addEventListener\("visibilitychange"/);
+  assert.match(app, /setTimeout\(\(\)=>\{/);
+  assert.match(app, /No pointer activity for 45 seconds/);
+  assert.match(app, /A new pointer started before the previous pointer ended/);
+});
+
+test("the guided input diagnostic visibly reports pointer receipt and reset reasons", () => {
+  const app = fs.readFileSync("app.js", "utf8");
+  const html = fs.readFileSync("index.html", "utf8");
+  assert.match(app, /function setGuidedInputDebug\(message\)/);
+  assert.match(app, /DOWN received/);
+  assert.match(app, /Input released/);
+  assert.match(html, /id="guidedInputDebug"/);
 });
 
 test("project and reference Studio controls resolve the toolbar after the trace wrapper is added", () => {
@@ -43,8 +63,9 @@ test("guided canvas retains pressure and tilt metadata for pen input", () => {
   assert.match(app, /pressureSupported:supported/);
 });
 
-test("guided canvas wrappers disable browser gestures and decorative overlays are click-through", () => {
+test("guided canvas and all canvas wrappers disable browser gestures and overlays are click-through", () => {
   const css = fs.readFileSync("styles.css", "utf8");
   assert.match(css, /#canvas,\.trace-wrap,\.reference-canvas-wrap\{[^}]*touch-action:none/);
+  assert.match(css, /#canvas\{[^}]*touch-action:none!important/);
   assert.match(css, /\.trace-layer,\.dm-guides-overlay,\.dm-selection-overlay,#referenceImageLayer\{pointer-events:none!important\}/);
 });
