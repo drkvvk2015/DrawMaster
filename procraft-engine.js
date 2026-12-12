@@ -66,6 +66,7 @@
 
       const stamps = stroke.procraftStamps;
       const opacity = Number.isFinite(stroke.opacity) ? stroke.opacity : 1;
+      const layerAlpha = context.globalAlpha;
       context.save();
       context.fillStyle = stroke.color || "#263754";
       for (let i = 0; i < stamps.length; i += 7) {
@@ -74,7 +75,7 @@
         const roundness = stamps[i + 5], taper = stamps[i + 6];
         if (![x, y, radius, alpha, angle, roundness, taper].every(Number.isFinite)) continue;
         if (radius <= 0 || alpha <= 0 || taper <= 0 || roundness <= 0) continue;
-        context.globalAlpha = opacity * Math.max(0, Math.min(1, alpha));
+        context.globalAlpha = layerAlpha * opacity * Math.max(0, Math.min(1, alpha));
         context.translate(x, y);
         context.rotate(angle);
         context.beginPath();
