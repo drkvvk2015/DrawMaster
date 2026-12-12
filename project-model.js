@@ -1,7 +1,7 @@
 /* DrawMaster document model v1. Pure validation and normalization; no browser APIs. */
 (function(root){
  "use strict";
- const VERSION=1,MAX_LAYERS=64,MAX_STROKES=10000,MAX_POINTS=20000,MAX_TITLE=120;
+ const VERSION=1,MAX_LAYERS=64,MAX_STROKES=10000,MAX_POINTS=20000,MAX_TITLE=120,MAX_PROCRAFT_STAMP_VALUES=100000;
  function fail(message){throw new TypeError(message)}
  function finite(value,name,min,max){const n=Number(value);if(!Number.isFinite(n)||n<min||n>max)fail("Invalid "+name);return n}
  function normalizeStroke(stroke){
@@ -23,7 +23,20 @@
   const smoothing=stroke.smoothing===undefined?0.18:finite(stroke.smoothing,"smoothing",0,0.85);
   const opacity=stroke.opacity===undefined?1:finite(stroke.opacity,"stroke opacity",0,1);
   const pressureEnabled=stroke.pressureEnabled===true;
-  return {tool,color,size,brush,smoothing,opacity,pressureEnabled,points};
+  const normalized={tool,color,size,brush,smoothing,opacity,pressureEnabled,points};
+  if(stroke.engine!==undefined){
+   if(stroke.engine!=="procraft")fail("Unsupported drawing engine");
+   if(!Array.isArray(stroke.procraftStamps)||stroke.procraftStamps.length%7!==0||stroke.procraftStamps.length>MAX_PROCRAFT_STAMP_VALUES)fail("Invalid ProCraft stamp data");
+   normalized.procraftStamps=stroke.procraftStamps.map((value,index)=>{
+    const n=finite(value,"ProCraft stamp value",-100000,100000);
+    const field=index%7;
+    if(field===2&&n<0)fail("Invalid ProCraft stamp radius");
+    if((field===3||field===5||field===6)&&(n<0||n>1))fail("Invalid ProCraft stamp range");
+    return n;
+   });
+   normalized.engine="procraft";
+  }else if(stroke.procraftStamps!==undefined)fail("ProCraft stamps require an engine identifier");
+  return normalized;
  }
  function createDocument(input){
   if(!input||typeof input!=="object")fail("Document is required");
