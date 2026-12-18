@@ -43,8 +43,6 @@
  }
  function move(index,delta){const next=index+delta;if(next<0||next>=layers.length)return;[layers[index],layers[next]]=[layers[next],layers[index]];redraw();renderLayers();record()}
  function redrawComposite(){
-  const referenceImage=$("#referenceImageLayer");
-  const showReference=!!(referenceImage&&!referenceImage.hidden&&referenceImage.getAttribute("src"));
   ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over";
   ctx.clearRect(0,0,canvas.width,canvas.height);
   // Leave empty pixels transparent: CSS draws the dotted paper, and an imported reference remains visible below.
