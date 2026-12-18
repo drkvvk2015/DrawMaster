@@ -56,7 +56,7 @@ function canvasPoint(e){
  const supported=e.pointerType==="pen"&&pressure>0;
  return{x,y,pressure:supported?pressure:.5,width:supported?Math.max(1,(+$("#size").value)*(.28+pressure*1.45)):+$("#size").value,time:Number(e.timeStamp)||Date.now(),tiltX:Number(e.tiltX)||0,tiltY:Number(e.tiltY)||0,pressureSupported:supported};
 }
-let activePointerId=null,lastNativePointerEventAt=0;
+let activePointerId=null,lastNativePointerEventAt=0,lastNativePointerMoveAt=0,lastGuidedStrokeAt=0,activeMouseFallbackId=null;
 function practiceSelectionIsActive(){return $("#dmSelectRegion")?.getAttribute("aria-pressed")==="true"}
 function setPracticeInputStatus(message){const status=$("#pencilStatus");if(status)status.textContent=message}
 function eventHitsPracticeCanvas(e){
@@ -126,7 +126,7 @@ function finishActiveGuidedStroke(reason){
   active=null;redraw();saveDrawing();window.DrawMasterLayers?.commitGuidedStroke?.();
  }
  const oldPointerId=activePointerId;
- activePointerId=null;
+ activePointerId=null;activeMouseFallbackId=null;activeTouchIdentifier=null;lastGuidedStrokeAt=Date.now();
  if(reason){
   setPracticeInputStatus(label+" input reset · Partial stroke saved ("+pointCount+" point(s)).");
   setGuidedInputDebug("Input released · "+reason+" · pointer "+oldPointerId+" cleared.");
@@ -161,7 +161,7 @@ function handleGuidedPointerDown(e,source){
  onGuidedPointerDown(e);
 }
 function handleGuidedPointerMove(e){
- if(activePointerId===e.pointerId){lastNativePointerEventAt=Date.now();onGuidedPointerMove(e)}
+ if(activePointerId===e.pointerId){lastNativePointerEventAt=Date.now();lastNativePointerMoveAt=Date.now();onGuidedPointerMove(e)}
 }
 function handleGuidedPointerEnd(e){
  if(activePointerId===e.pointerId)onGuidedPointerEnd(e);
@@ -218,9 +218,20 @@ window.addEventListener("pointermove",handleGuidedPointerMove,{capture:true,pass
   if(activePointerId===null)clearGuidedPointerWatchdog();
  },{capture:true,passive:false});
 });
-canvas.addEventListener("pointerdown",e=>handleGuidedPointerDown(e,"canvas-fallback"),{passive:false});
-canvas.addEventListener("pointermove",handleGuidedPointerMove,{passive:false});
-["pointerup","pointercancel"].forEach(name=>canvas.addEventListener(name,handleGuidedPointerEnd,{passive:false}));
+canvas.addEventListener("pointerenter",e=>{if(activePointerId===null)setGuidedInputDebug("Canvas hover detected · "+(e.pointerType||"pointer")+" · Press and drag to draw.")},{passive:true});
+canvas.addEventListener("pointerdown",e=>handleGuidedPointerDown(e,"canvas-capture-fallback"),{capture:true,passive:false});
+canvas.addEventListener("pointermove",handleGuidedPointerMove,{capture:true,passive:false});
+["pointerup","pointercancel"].forEach(name=>canvas.addEventListener(name,handleGuidedPointerEnd,{capture:true,passive:false}));
+// Last-resort tap support: if a browser emits a click but no usable pointer/touch sequence,
+// create one visible dot. Normal completed strokes are protected from duplicate clicks.
+canvas.addEventListener("click",e=>{
+ if(e.detail===0||activePointerId!==null||practiceSelectionIsActive()||Date.now()-lastGuidedStrokeAt<450)return;
+ const p=canvasPoint({clientX:e.clientX,clientY:e.clientY,pointerType:"mouse",pressure:0,timeStamp:e.timeStamp,tiltX:0,tiltY:0});
+ window.DrawMasterLayers?.beginGuidedStroke?.();
+ strokes.push({tool,color:$("#ink").value,size:+$("#size").value,pointerType:"mouse",brush:window.DrawMasterBrushPreset?.name||"ink",smoothing:window.DrawMasterBrushPreset?.smoothing??.18,opacity:window.DrawMasterBrushPreset?.opacity??1,points:[p]});
+ redraw();saveDrawing();window.DrawMasterLayers?.commitGuidedStroke?.();lastGuidedStrokeAt=Date.now();
+ setPracticeInputStatus("Tap detected · Visible dot placed.");setGuidedInputDebug("Click fallback received · Dot drawn; pointer sequence was unavailable.");
+},{capture:true});
 window.addEventListener("blur",()=>{finishActiveGuidedStroke("Window lost focus");clearGuidedPointerWatchdog()});
 window.addEventListener("pagehide",()=>{finishActiveGuidedStroke("Page is being hidden");clearGuidedPointerWatchdog()});
 document.addEventListener("visibilitychange",()=>{if(document.hidden){finishActiveGuidedStroke("Document became hidden");clearGuidedPointerWatchdog()}});
@@ -255,29 +266,40 @@ function makeLegacyInput(type,pointerId,pointerType,point){
 window.addEventListener("touchstart",e=>{
  const touch=e.changedTouches?.[0];
  if(!touch||!eventHitsPracticeCanvas({target:touch.target||canvas,clientX:touch.clientX,clientY:touch.clientY}).inside)return;
- // Pointer Events fire before touchstart in current Chrome. Ignore the matching native
- // contact, but fall back to Touch Events when no PointerEvent claimed the canvas.
- if(activePointerId===legacyTouchId)return;
- if(activePointerId!==null)return;
+ // Some Android browsers emit pointerdown but then lose pointermove/pointerup. Keep the
+ // native touch identifier so Touch Events can continue that same active stroke.
+ if(activePointerId!==null){
+  if(active?.pointerType==="touch"){activeTouchIdentifier=touch.identifier;e.preventDefault()}
+  return;
+ }
  if(Date.now()-lastNativePointerEventAt<120)return;
  if(practiceSelectionIsActive()){setPracticeInputStatus("Selection mode is active · Turn it off to draw.");return}
  e.preventDefault();
  activeTouchIdentifier=touch.identifier;
- if(activePointerId!==null)finishActiveGuidedStroke("orphaned pointer replaced by Touch Events");
  const pseudo=makeLegacyInput("pointerdown",legacyTouchId,"touch",touch);
  handleGuidedPointerDown(pseudo,"touch-event-fallback");
 },{capture:true,passive:false});
 window.addEventListener("touchmove",e=>{
- if(activePointerId!==legacyTouchId)return;
  const touch=[...(e.changedTouches||[])].find(item=>item.identifier===activeTouchIdentifier);
  if(!touch)return;
- e.preventDefault();onGuidedPointerMove(makeLegacyInput("pointermove",legacyTouchId,"touch",touch));
+ if(activePointerId===legacyTouchId){
+  e.preventDefault();onGuidedPointerMove(makeLegacyInput("pointermove",legacyTouchId,"touch",touch));return;
+ }
+ if(activePointerId!==null&&active?.pointerType==="touch"&&Date.now()-lastNativePointerMoveAt>35){
+  e.preventDefault();onGuidedPointerMove(makeLegacyInput("pointermove",activePointerId,"touch",touch));
+ }
 },{capture:true,passive:false});
 ["touchend","touchcancel"].forEach(name=>window.addEventListener(name,e=>{
- if(activePointerId!==legacyTouchId)return;
- const touch=[...(e.changedTouches||[])].find(item=>item.identifier===activeTouchIdentifier)||e.changedTouches?.[0];
- e.preventDefault();
- onGuidedPointerEnd(makeLegacyInput(name==="touchend"?"pointerup":"pointercancel",legacyTouchId,"touch",touch));
+ if(activePointerId===legacyTouchId){
+  const touch=[...(e.changedTouches||[])].find(item=>item.identifier===activeTouchIdentifier)||e.changedTouches?.[0];
+  e.preventDefault();onGuidedPointerEnd(makeLegacyInput(name==="touchend"?"pointerup":"pointercancel",legacyTouchId,"touch",touch));
+  activeTouchIdentifier=null;return;
+ }
+ if(activePointerId!==null&&active?.pointerType==="touch"){
+  const touch=[...(e.changedTouches||[])].find(item=>item.identifier===activeTouchIdentifier);
+  if(!touch)return;
+  e.preventDefault();onGuidedPointerEnd(makeLegacyInput(name==="touchend"?"pointerup":"pointercancel",activePointerId,"touch",touch));
+ }
  activeTouchIdentifier=null;
 },{capture:true,passive:false}));
 
@@ -285,19 +307,25 @@ window.addEventListener("touchmove",e=>{
 // Pointer Events. The short timestamp guard prevents duplicate native mouse strokes.
 window.addEventListener("mousedown",e=>{
  const hit=eventHitsPracticeCanvas(e);
- if(!hit.inside||e.button!==0||Date.now()-lastNativePointerEventAt<120)return;
+ if(!hit.inside||e.button!==0)return;
+ // Mouse compatibility events can continue a pointer stroke if a webview drops later
+ // Pointer Events. Prefer that assist over starting a duplicate synthetic stroke.
+ if(activePointerId!==null&&(active?.pointerType==="mouse"||active?.pointerType==="pen")){activeMouseFallbackId=activePointerId;return}
+ if(Date.now()-lastNativePointerEventAt<120)return;
  if(practiceSelectionIsActive()){setPracticeInputStatus("Selection mode is active · Turn it off to draw.");return}
  if(activePointerId!==null)finishActiveGuidedStroke("orphaned pointer replaced by mouse events");
  const pseudo=makeLegacyInput("pointerdown",legacyMouseId,"mouse",e);
  handleGuidedPointerDown(pseudo,"mouse-event-fallback");
 },{capture:true,passive:false});
 window.addEventListener("mousemove",e=>{
- if(activePointerId!==legacyMouseId)return;
- onGuidedPointerMove(makeLegacyInput("pointermove",legacyMouseId,"mouse",e));
+ if(activePointerId===legacyMouseId){onGuidedPointerMove(makeLegacyInput("pointermove",legacyMouseId,"mouse",e));return}
+ if(activePointerId!==null&&activeMouseFallbackId===activePointerId&&Date.now()-lastNativePointerMoveAt>35){
+  onGuidedPointerMove(makeLegacyInput("pointermove",activePointerId,"mouse",e));
+ }
 },{capture:true,passive:false});
 window.addEventListener("mouseup",e=>{
- if(activePointerId!==legacyMouseId)return;
- onGuidedPointerEnd(makeLegacyInput("pointerup",legacyMouseId,"mouse",e));
+ if(activePointerId===legacyMouseId){onGuidedPointerEnd(makeLegacyInput("pointerup",legacyMouseId,"mouse",e));return}
+ if(activePointerId!==null&&activeMouseFallbackId===activePointerId){onGuidedPointerEnd(makeLegacyInput("pointerup",activePointerId,"mouse",e))}
 },{capture:true,passive:false});
 
 $$("[data-tool]").forEach(b=>b.onclick=()=>{
