@@ -68,5 +68,6 @@ test("layer compositor keeps drawing pixels transparent so the CSS paper and ref
  assert.match(js,/refresh:\(\)=>redraw\(\)/);
  assert.match(ref,/classList\.toggle\("has-reference",!!record&&visible&&!img\.hidden\)/);
  assert.match(ref,/DrawMasterLayers\?\.refresh\?\.\(\)/);
+ assert.match(css,/\.reference-canvas-wrap #canvas\{position:relative;z-index:1;touch-action:none\}/);
  assert.match(css,/reference-canvas-wrap\.has-reference #canvas\{background:transparent!important\}/);
 });
