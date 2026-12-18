@@ -148,7 +148,15 @@ focusButton?.addEventListener("click",()=>{
 });
 $("#savePng")?.addEventListener("click",()=>{
  redraw();
- canvas.toBlob(blob=>{
+ const exportCanvas=document.createElement("canvas");
+ exportCanvas.width=canvas.width;
+ exportCanvas.height=canvas.height;
+ const exportContext=exportCanvas.getContext("2d");
+ if(!exportContext){$("#feedback").textContent="PNG export failed: canvas context unavailable.";return;}
+ exportContext.fillStyle="#fff";
+ exportContext.fillRect(0,0,exportCanvas.width,exportCanvas.height);
+ exportContext.drawImage(canvas,0,0);
+ exportCanvas.toBlob(blob=>{
   if(blob){downloadBlob("drawmaster-"+current.id+"-practice.png",blob);$("#feedback").textContent="PNG export prepared. Your original drawing remains saved on this device."}
   else $("#feedback").textContent="PNG export failed. Please try again.";
  },"image/png");
