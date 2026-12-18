@@ -117,3 +117,12 @@ test("guided canvas provides hybrid pointer plus raw Touch Events recovery", () 
   assert.match(app, /Click fallback received/);
   assert.match(app, /lastGuidedStrokeAt/);
 });
+
+
+test("guided canvas has one consistent 4:3 layout and no legacy 900:650 override", () => {
+  const css = fs.readFileSync("styles.css", "utf8");
+  assert.doesNotMatch(css, /aspect-ratio\s*:\s*900\s*\/\s*650/);
+  assert.match(css, /@media\s*\(hover:hover\)\s*and\s*\(pointer:fine\)\s*\{#canvas\{cursor:crosshair\}\}/);
+  assert.match(css, /#canvas\{[^}]*touch-action:none!important/);
+  assert.match(css, /#canvas\{[^}]*pointer-events:auto!important/);
+});
