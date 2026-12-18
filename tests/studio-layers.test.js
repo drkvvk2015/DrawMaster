@@ -60,10 +60,11 @@ test("reference image feature is wired, cached, local-only and size/type bounded
 test("reference image storage resolves only after IndexedDB transaction commit and supports rollback cleanup",()=>{const js=fs.readFileSync("reference-image-studio.js","utf8"),studio=fs.readFileSync("project-studio.js","utf8");assert.match(js,/tx\.oncomplete=\(\)=>resolve\(result\)/);assert.match(js,/tx\.onabort=\(\)=>reject/);assert.match(js,/deleteData/);assert.match(studio,/MAX_FILE=20\*1024\*1024/);assert.match(studio,/pendingReferenceId/);assert.match(studio,/deleteData\(pendingReferenceId\)/);});
 test("reference image module parses as JavaScript",()=>{const {spawnSync}=require("node:child_process");const result=spawnSync(process.execPath,["--check","reference-image-studio.js"],{encoding:"utf8"});assert.equal(result.status,0,result.stderr);});
 
-test("layer compositor paints a white paper background except when a visible reference image is active",()=>{
- const js=fs.readFileSync("studio-layers.js","utf8"),ref=fs.readFileSync("reference-image-studio.js","utf8"),css=fs.readFileSync("reference-image-studio.css","utf8");
- assert.match(js,/const showReference=!!\(referenceImage&&!referenceImage\.hidden&&referenceImage\.getAttribute\("src"\)\)/);
- assert.match(js,/if\(!showReference\)\{ctx\.fillStyle="#fff";ctx\.fillRect\(0,0,canvas\.width,canvas\.height\)\}/);
+test("layer compositor keeps drawing pixels transparent so the CSS paper and reference image remain visible",()=>{
+ const js=fs.readFileSync("studio-layers.js","utf8"),ref=fs.readFileSync("reference-image-studio.js","utf8"),css=fs.readFileSync("reference-image-studio.css","utf8"),studio=fs.readFileSync("studio.css","utf8");
+ assert.match(js,/ctx\.clearRect\(0,0,canvas\.width,canvas\.height\)/);
+ assert.doesNotMatch(js,/ctx\.fillStyle="#fff";ctx\.fillRect\(0,0,canvas\.width,canvas\.height\)/);
+ assert.match(studio,/#canvas\{[^}]*background-color:#fdfdff[^}]*background-image:radial-gradient\(#dce3f5 1px,transparent 1px\)[^}]*background-size:20px 20px/);
  assert.match(js,/refresh:\(\)=>redraw\(\)/);
  assert.match(ref,/classList\.toggle\("has-reference",!!record&&visible&&!img\.hidden\)/);
  assert.match(ref,/DrawMasterLayers\?\.refresh\?\.\(\)/);
