@@ -53,3 +53,40 @@ input[type=range]{accent-color:#8ceadd}
 
 /* iPad/iPhone drawing surface: prevent browser pan/zoom gestures from cancelling pointer strokes. */
 #canvas{touch-action:none;pointer-events:auto;display:block;background:#fff!important;color-scheme:light;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+
+
+/* Compact, touch-first practice toolbar */
+.canvas-actions{
+ display:flex;align-items:center;justify-content:space-between;gap:7px;
+ margin:9px 0 12px;padding:7px;min-width:0;overflow-x:auto;
+ border:1px solid rgba(166,190,255,.18);border-radius:14px;
+ background:linear-gradient(135deg,rgba(9,18,39,.92),rgba(26,34,67,.88));
+ box-shadow:inset 0 1px rgba(255,255,255,.07),0 10px 26px rgba(1,7,20,.28);
+ scrollbar-width:none;-webkit-overflow-scrolling:touch;
+}
+.canvas-actions::-webkit-scrollbar{display:none}
+.canvas-tool-group{display:flex;align-items:center;gap:4px;padding:3px;flex:0 0 auto;
+ border:1px solid rgba(163,184,255,.12);border-radius:11px;background:rgba(5,12,29,.48)}
+.canvas-actions button{
+ display:inline-flex;align-items:center;justify-content:center;gap:5px;
+ min-width:54px;min-height:38px;padding:7px 10px;border:1px solid transparent;
+ border-radius:9px;background:transparent;color:#dce6ff;
+ box-shadow:none;font-size:12px;font-weight:650;line-height:1;white-space:nowrap;
+ touch-action:manipulation;transition:background .15s,border-color .15s,color .15s;
+}
+.canvas-actions button>span:first-child{font-size:16px;line-height:1}
+.canvas-actions button:hover{transform:none;background:rgba(135,160,230,.13);border-color:rgba(157,190,255,.2);box-shadow:none}
+.canvas-actions button:active{transform:scale(.97)}
+.canvas-actions button[data-tool][aria-pressed="true"]{
+ color:#091a2b;background:linear-gradient(115deg,#82ecdd,#a4e9ef);
+ border-color:rgba(154,245,236,.85);box-shadow:0 4px 14px rgba(91,225,213,.2);
+}
+.canvas-actions button:focus-visible{outline:2px solid #8ceadd;outline-offset:2px}
+.canvas-tool-actions{margin-left:auto}
+#guidedInputDebug{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+@media(max-width:600px){
+ .canvas-actions{justify-content:flex-start;gap:5px;padding:6px}
+ .canvas-tool-group{gap:2px;padding:2px}
+ .canvas-actions button{min-width:49px;min-height:42px;padding:7px 8px;font-size:11px}
+ .canvas-tool-actions{margin-left:0}
+}
