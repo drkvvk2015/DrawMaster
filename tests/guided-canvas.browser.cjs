@@ -76,11 +76,51 @@ async function countPaintedPixels(page) {
     const pixels = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height).data;
     let count = 0;
     for (let i = 0; i < pixels.length; i += 4) {
-      if (pixels[i] < 245 || pixels[i + 1] < 245 || pixels[i + 2] < 245) count++;
+      if (pixels[i + 3] > 0 && (pixels[i] < 245 || pixels[i + 1] < 245 || pixels[i + 2] < 245)) count++;
     }
     return count;
   });
 }
+
+
+test("guided canvas keeps its CSS dot grid visible through a transparent drawing surface", async () => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: "block" });
+  const { page, errors } = await openGuidedLesson(context);
+  const result = await page.locator("#canvas").evaluate(canvas => {
+    const style = getComputedStyle(canvas);
+    const emptyPixel = canvas.getContext("2d").getImageData(12, 12, 1, 1).data;
+    return {
+      backgroundImage: style.backgroundImage,
+      backgroundSize: style.backgroundSize,
+      emptyPixelAlpha: emptyPixel[3]
+    };
+  });
+  assert.match(result.backgroundImage, /radial-gradient/, "the dotted paper grid must be applied to the canvas");
+  assert.equal(result.backgroundSize, "20px 20px", "the grid spacing must remain consistent");
+  assert.equal(result.emptyPixelAlpha, 0, "empty drawing pixels must remain transparent so the CSS grid/reference image can show through");
+  assert.deepEqual(errors, [], "browser must not throw runtime errors");
+  await context.close();
+});
+
+test("PNG export retains an opaque white page background", async () => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, acceptDownloads: true, serviceWorkers: "block" });
+  const { page, errors } = await openGuidedLesson(context);
+  await page.evaluate(() => {
+    const nativeToBlob = HTMLCanvasElement.prototype.toBlob;
+    HTMLCanvasElement.prototype.toBlob = function(callback, type, quality) {
+      if (this !== document.querySelector("#canvas")) {
+        window.__dmExportPixel = Array.from(this.getContext("2d").getImageData(0, 0, 1, 1).data);
+      }
+      return nativeToBlob.call(this, callback, type, quality);
+    };
+  });
+  await page.locator("#savePng").click();
+  await page.waitForFunction(() => Array.isArray(window.__dmExportPixel));
+  assert.deepEqual(await page.evaluate(() => window.__dmExportPixel), [255, 255, 255, 255],
+    "PNG export should composite the transparent drawing over white");
+  assert.deepEqual(errors, [], "browser must not throw runtime errors");
+  await context.close();
+});
 
 test("guided practice canvas records and renders a mouse stroke", async () => {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: "block" });
