@@ -83,6 +83,58 @@ async function countPaintedPixels(page) {
 }
 
 
+
+test("Studio tool-panel button labels meet WCAG AA contrast", async () => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: "block" });
+  const { page, errors } = await openGuidedLesson(context);
+  await page.waitForSelector("#projectControls button");
+  await page.waitForSelector("#layerPanel button");
+  await page.waitForSelector("#dmTransformPanel button");
+  await page.waitForSelector("#referenceControls button");
+
+  const controls = await page.evaluate(() => {
+    const selectors = [
+      "#projectControls button",
+      ".project-portability button",
+      ".project-import-label",
+      "#referenceControls button",
+      ".reference-file-label",
+      "#layerPanel button",
+      "#dmTransformPanel button",
+      "#dmSelectionMode",
+      "#layerBlendMode"
+    ];
+    const items = selectors.flatMap(selector => [...document.querySelectorAll(selector)].map(node => {
+      const style = getComputedStyle(node);
+      return { selector, label: (node.textContent || node.getAttribute("aria-label") || node.id || "").trim(),
+        color: style.color, background: style.backgroundColor, backgroundImage: style.backgroundImage };
+    }));
+    function rgb(value) {
+      const parts = value.match(/[0-9.]+/g);
+      return parts ? parts.slice(0,3).map(Number) : null;
+    }
+    function luminance(value) {
+      const values = rgb(value);
+      if (!values) return null;
+      const channels = values.map(v => {
+        const c = v / 255;
+        return c <= .04045 ? c / 12.92 : Math.pow((c + .055) / 1.055, 2.4);
+      });
+      return .2126*channels[0] + .7152*channels[1] + .0722*channels[2];
+    }
+    return items.map(item => {
+      const fg=luminance(item.color),bg=luminance(item.background);
+      return {...item,contrast:fg===null||bg===null?null:(Math.max(fg,bg)+.05)/(Math.min(fg,bg)+.05)};
+    });
+  });
+
+  assert.ok(controls.length >= 12, "expected project, reference, layer and transform controls to be present");
+  const failures = controls.filter(item => item.contrast === null || item.contrast < 4.5);
+  assert.deepEqual(failures, [], "button/control labels must meet 4.5:1 contrast: " + JSON.stringify(failures));
+  assert.deepEqual(errors, [], "browser must not throw runtime errors");
+  await context.close();
+});
+
 test("guided canvas keeps its CSS dot grid visible through a transparent drawing surface", async () => {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: "block" });
   const { page, errors } = await openGuidedLesson(context);
