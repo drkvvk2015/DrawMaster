@@ -71,3 +71,13 @@ test("layer compositor keeps drawing pixels transparent so the CSS paper and ref
  assert.match(css,/\.reference-canvas-wrap #canvas\{position:relative;z-index:1;touch-action:none\}/);
  assert.match(css,/reference-canvas-wrap\.has-reference #canvas\{background:transparent!important\}/);
 });
+
+
+test("Studio tool panels use a high-contrast button and input theme",()=>{
+ const css=fs.readFileSync("learner-academy.css","utf8"),html=fs.readFileSync("index.html","utf8");
+ assert.ok(html.indexOf('href="studio-layers.css"')<html.indexOf('href="learner-academy.css"'));
+ for(const selector of [".project-controls button",".reference-controls button",".dm-layer-row button",".dm-layer-actions button",".dm-transform-panel button","#dmSelectionMode","#layerBlendMode"])assert.ok(css.includes(selector),selector);
+ assert.match(css,/--studio-action-bg:#1b2946/);
+ assert.match(css,/--studio-action-text:#f8fbff/);
+ assert.match(css,/outline:3px solid #7ce9dc!important/);
+});
