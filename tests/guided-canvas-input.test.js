@@ -97,3 +97,23 @@ test("mouse fallback and explicit selection-mode recovery are available",()=>{
  assert.match(transform,/select\.setAttribute\("aria-pressed","false"\)/);
  assert.match(transform,/Selection mode active/);
 });
+
+
+test("practice toolbar is compact, grouped and touch accessible", () => {
+  const html = fs.readFileSync("index.html", "utf8");
+  const css = fs.readFileSync("studio.css", "utf8");
+  assert.match(html, /role="toolbar" aria-label="Practice drawing tools"/);
+  assert.match(html, /class="canvas-tool-group canvas-tool-primary"/);
+  assert.match(html, /data-tool="pen" aria-pressed="true"/);
+  assert.match(css, /\.canvas-actions\{[^}]*overflow-x:auto/);
+  assert.match(css, /min-height:42px/);
+});
+
+test("guided canvas provides hybrid pointer plus raw Touch Events recovery", () => {
+  const app = fs.readFileSync("app.js", "utf8");
+  assert.match(app, /active\?\.pointerType==="touch"/);
+  assert.match(app, /Date\.now\(\)-lastNativePointerMoveAt>35/);
+  assert.match(app, /canvas-capture-fallback/);
+  assert.match(app, /Click fallback received/);
+  assert.match(app, /lastGuidedStrokeAt/);
+});
