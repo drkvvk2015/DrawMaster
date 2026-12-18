@@ -55,7 +55,7 @@
   }catch(e){notify("Could not transfer drawing to Studio: "+e.message);throw e}
  }
  function init(){
-  const actions=$("#canvas")?.parentElement?.querySelector(".canvas-actions");if(!actions||$("#projectControls"))return;
+  const actions=$("#canvas")?.closest("aside")?.querySelector(".canvas-actions");if(!actions||$("#projectControls"))return;
   const panel=document.createElement("section");panel.id="projectControls";panel.className="project-controls";
   panel.innerHTML='<h4>Editable projects · stored on this device</h4><label for="projectTitle">Project title</label><input id="projectTitle" maxlength="120" placeholder="Name your drawing"><button id="saveProject" type="button">Save editable project</button><label for="projectList">Saved projects for this learner</label><select id="projectList"><option value="">Loading projects…</option></select><button id="openProject" type="button">Open selected project</button><div class="project-portability"><button id="exportProject" type="button">Export selected project</button><label class="project-import-label" for="importProjectFile">Import project JSON</label><input id="importProjectFile" type="file" accept=".json,.drawmaster.json,application/json"></div><p id="projectStatus" role="status" aria-live="polite">Projects are stored locally and work offline after the app has loaded.</p>';
   actions.after(panel);
