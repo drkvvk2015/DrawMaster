@@ -287,3 +287,72 @@ test("a new pointerdown recovers an orphaned pointer lock even when pointerup ne
   assert.deepEqual(errors, []);
   await context.close();
 });
+
+
+test("raw Touch Events continue a touch PointerEvent when pointer movement is missing", async () => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 }, deviceScaleFactor: 2,
+    isMobile: true, hasTouch: true, serviceWorkers: "block"
+  });
+  const { page, errors } = await openLesson(context);
+  await page.locator("#canvas").scrollIntoViewIfNeeded();
+  const box = await page.locator("#canvas").boundingBox();
+  await page.evaluate(({x,y}) => {
+    const canvas = document.querySelector("#canvas");
+    const firePointer = (type, pointerId, clientX, clientY, buttons) => canvas.dispatchEvent(
+      new PointerEvent(type, {bubbles:true,cancelable:true,pointerId,pointerType:"touch",
+        isPrimary:true,clientX,clientY,button:0,buttons})
+    );
+    const fireTouch = (type, clientX, clientY) => {
+      const event = new Event(type,{bubbles:true,cancelable:true});
+      Object.defineProperty(event,"changedTouches",{value:[{
+        identifier:91,clientX,clientY,force:.8,target:canvas
+      }]});
+      window.dispatchEvent(event);
+    };
+    firePointer("pointerdown",901,x,y,1);
+    fireTouch("touchstart",x,y);
+    fireTouch("touchmove",x+34,y+28);
+    fireTouch("touchmove",x+72,y+56);
+    fireTouch("touchend",x+72,y+56);
+  }, {x:box.x+box.width*.2,y:box.y+box.height*.2});
+  await page.waitForFunction(() => /Finger stroke saved/.test(document.querySelector("#pencilStatus").textContent));
+  const result = await page.evaluate(() => ({
+    stroke: strokes[0],
+    layerStrokeCount: window.DrawMasterLayers.getDocument().layers.reduce((sum,layer)=>sum+layer.strokes.length,0),
+    input: document.querySelector("#guidedInputDebug").textContent,
+    pixels: (() => {
+      const data=document.querySelector("#canvas").getContext("2d").getImageData(0,0,1200,900).data;
+      let count=0;for(let i=0;i<data.length;i+=4)if(data[i]<245||data[i+1]<245||data[i+2]<245)count++;
+      return count;
+    })()
+  }));
+  assert.ok(result.stroke?.points?.length >= 3, JSON.stringify(result));
+  assert.ok(result.layerStrokeCount >= 1, JSON.stringify(result));
+  assert.ok(result.pixels > 0, JSON.stringify(result));
+  assert.match(result.input,/stroke ended/);
+  assert.deepEqual(errors,[]);
+  await context.close();
+});
+
+test("tap fallback paints a visible dot when only a click reaches the canvas", async () => {
+  const context = await browser.newContext({ viewport:{width:1280,height:900}, serviceWorkers:"block" });
+  const {page,errors}=await openLesson(context);
+  const box=await page.locator("#canvas").boundingBox();
+  await page.evaluate(({x,y})=>{
+    document.querySelector("#canvas").dispatchEvent(new MouseEvent("click",{
+      bubbles:true,cancelable:true,clientX:x,clientY:y,detail:1
+    }));
+  },{x:box.x+box.width*.42,y:box.y+box.height*.4});
+  await page.waitForFunction(()=>/Click fallback received/.test(document.querySelector("#guidedInputDebug").textContent));
+  const result=await page.evaluate(()=>({
+    stroke:strokes.at(-1),
+    layerCount:window.DrawMasterLayers.getDocument().layers.reduce((sum,layer)=>sum+layer.strokes.length,0),
+    input:document.querySelector("#guidedInputDebug").textContent
+  }));
+  assert.equal(result.stroke?.points?.length,1,JSON.stringify(result));
+  assert.ok(result.layerCount>=1,JSON.stringify(result));
+  assert.match(result.input,/Dot drawn/);
+  assert.deepEqual(errors,[]);
+  await context.close();
+});
