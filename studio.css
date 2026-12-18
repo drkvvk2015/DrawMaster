@@ -24,7 +24,6 @@ h1,h2,h3{color:#f2f5ff}
 .reference{background:linear-gradient(145deg,#1c2949ee,#171f3bee)}.reference summary{color:var(--studio-cyan)}.reference svg *{stroke:#b8adff}
 aside{background:linear-gradient(145deg,#1b2948ed,#17213cee)}
 aside canvas{border:1px solid #b8c8ee55;box-shadow:0 12px 34px #02071666}
-#canvas{background-color:#fdfdff;background-image:radial-gradient(#dce3f5 1px,transparent 1px)}
 input,select,textarea{color:#f3f5ff;background:#111c35;border:1px solid #a9b9e53d;border-radius:10px}
 input::placeholder,textarea::placeholder{color:#9caac9}
 input:focus,select:focus,textarea:focus{outline:2px solid #7ce9dc;outline-offset:2px}
@@ -52,4 +51,5 @@ input[type=range]{accent-color:#8ceadd}
 .camera canvas{touch-action:none}
 
 /* iPad/iPhone drawing surface: prevent browser pan/zoom gestures from cancelling pointer strokes. */
-#canvas{touch-action:none;pointer-events:auto;display:block;background:#fff!important;color-scheme:light;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+/* Keep the bitmap transparent: CSS provides the paper grid and reference-image layer. */
+#canvas{touch-action:none;pointer-events:auto;display:block;background-color:#fdfdff;background-image:radial-gradient(#dce3f5 1px,transparent 1px);background-size:20px 20px;color-scheme:light;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none}
