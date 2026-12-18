@@ -47,7 +47,7 @@
   const showReference=!!(referenceImage&&!referenceImage.hidden&&referenceImage.getAttribute("src"));
   ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over";
   ctx.clearRect(0,0,canvas.width,canvas.height);
-  if(!showReference){ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height)}
+  // Leave empty pixels transparent: CSS draws the dotted paper, and an imported reference remains visible below.
   if(!layers.length){ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over";return}
   for(const layer of layers){
    if(!layer.visible)continue;
