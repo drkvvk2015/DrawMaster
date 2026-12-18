@@ -1,0 +1,14 @@
+[package]
+name = "drawmaster-procraft-wasm"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+license = "MIT"
+description = "Isolated WebAssembly adapter for ProCraft's platform-independent stroke engine"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+procraft-engine = { git = "https://github.com/bearcraft-studios/procraft.git", rev = "b87e46843b9886d3769586dd6bd41aaba6deb9cd" }
+wasm-bindgen = "0.2"

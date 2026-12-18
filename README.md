@@ -51,6 +51,12 @@ Lessons contain step names, written instructions and SVG-based reference guides.
 - Reduced-motion preference support.
 - Existing dashboard, lesson, teacher and camera views retained.
 
+### ProCraft Rust brush engine — preview, device validation pending
+
+The guided canvas can use ProCraft's platform-independent Rust `StrokeBuilder` compiled to WebAssembly. Browser Pointer Events remain owned by DrawMaster, while ProCraft generates brush stamps that DrawMaster renders into its existing canvas and editable layer model. The browser build is pinned to upstream ProCraft revision `b87e46843b9886d3769586dd6bd41aaba6deb9cd`.
+
+If WebAssembly initialisation fails, the guided canvas falls back to the existing JavaScript renderer. This engine does not fix an OS/browser that fails to deliver pointer events. Physical Android Chrome testing is still a release gate; Chromium automation is not a substitute for testing the user's actual device.
+
 ### Practice canvas — pressure-aware input implemented, hardware-dependent
 
 - Pointer Events for touch, mouse and stylus.
@@ -132,7 +138,7 @@ Offline use requires a successful online visit first. Dynamic serverless API cal
 
 ## Quick start
 
-No frontend build step or package installation is required for the static application.
+The existing JavaScript fallback can run as a static site without a frontend build step. To enable the optional ProCraft Rust brush engine locally, run `bash scripts/build-procraft-wasm.sh` (Rust 1.95 and wasm-pack 0.13.1). Vercel runs this build automatically. When the generated package is unavailable, DrawMaster continues using its JavaScript canvas renderer.
 
 **Python**
 ```bash

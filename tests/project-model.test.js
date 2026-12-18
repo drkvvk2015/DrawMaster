@@ -57,3 +57,17 @@ test("import normalization preserves layer visibility, blend mode and all stroke
  const normalized=Model.createDocument(source);
  assert.equal(normalized.layers.length,2);assert.equal(normalized.layers[0].visible,false);assert.equal(normalized.layers[0].blendMode,"multiply");assert.equal(normalized.activeLayerId,"ink");assert.equal(normalized.layers[1].strokes.length,1);
 });
+
+test("preserves ProCraft stamp geometry in editable projects",()=>{
+ const source={...base,layers:[{id:"layer-1",strokes:[{tool:"pen",color:"#263754",size:8,engine:"procraft",procraftStamps:[10,20,4,.8,0,1,1,14,21,4,.6,.1,.9,.95],points:[{x:10,y:20}]}]}]};
+ const saved=Model.createDocument(source).layers[0].strokes[0];
+ assert.equal(saved.engine,"procraft");
+ assert.deepEqual(saved.procraftStamps,source.layers[0].strokes[0].procraftStamps);
+});
+test("rejects malformed or unsafe ProCraft stamp geometry",()=>{
+ const stroke={tool:"pen",color:"#263754",size:8,points:[{x:1,y:2}],engine:"procraft"};
+ assert.throws(()=>Model.createDocument({...base,layers:[{id:"layer-1",strokes:[{...stroke,procraftStamps:[1,2]}]}]}),/Invalid ProCraft stamp data/);
+ assert.throws(()=>Model.createDocument({...base,layers:[{id:"layer-1",strokes:[{...stroke,procraftStamps:[0,0,-1,1,0,1,1]}]}]}),/radius/);
+ assert.throws(()=>Model.createDocument({...base,layers:[{id:"layer-1",strokes:[{...stroke,procraftStamps:[0,0,1,2,0,1,1]}]}]}),/range/);
+ assert.throws(()=>Model.createDocument({...base,layers:[{id:"layer-1",strokes:[{...stroke,procraftStamps:[0,0,1,.5,0,1,1],engine:"unknown"}]}]}),/Unsupported drawing engine/);
+});
